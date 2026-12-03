@@ -41,7 +41,14 @@ data class EnvConfig(
             "development" to ".development",
             "staging" to ".staging",
             "pre_production" to ".pre_prod",
+            "production" to "",
         )
+
+        /**
+         * Production and pre-production are refused unless the run opts in with TMS_ALLOW_PRODUCTION=yes. It is meant
+         * for the dedicated TEST organisation / QA driver that exists on production, never for real customers' data.
+         */
+        fun productionAllowed(): Boolean = System.getenv("TMS_ALLOW_PRODUCTION") == "yes"
 
         fun resolveEnvName(): String =
             System.getenv("TMS_ENV")?.takeIf { it.isNotBlank() }
@@ -60,8 +67,9 @@ data class EnvConfig(
                     ?: props.getProperty(key)?.takeIf { it.isNotBlank() }
 
             val flavor = requireNotNull(setting("flavor", "TMS_FLAVOR")) { "'flavor' is not set in $file" }
-            require(flavor != "production") {
-                "Refusing to run against the 'production' flavor. Phase A tests must use development or staging."
+            require(flavor !in setOf("production", "pre_production") || productionAllowed()) {
+                "Refusing to run against the '$flavor' flavor. Use development or staging, or opt in for the " +
+                    "production TEST organisation with TMS_ALLOW_PRODUCTION=yes."
             }
             val suffix = FLAVOR_SUFFIX[flavor]
                 ?: error("Unknown flavor '$flavor'. Known: ${FLAVOR_SUFFIX.keys}")

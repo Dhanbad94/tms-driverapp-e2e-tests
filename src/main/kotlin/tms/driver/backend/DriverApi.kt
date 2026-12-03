@@ -27,7 +27,7 @@ data class ActionResult(val ok: Boolean, val code: Int, val message: String)
 data class AssignResult(val ok: Boolean, val code: Int, val message: String, val successCount: Int, val failedCount: Int)
 
 /** A row of GET /requests (the unassigned self-serve queue). */
-data class QueuedRequest(val id: Long, val name: String, val status: Int)
+data class QueuedRequest(val id: Long, val name: String, val status: Int, val driverId: Long? = null)
 
 /** Action codes for POST /dispatch-action. */
 object DispatchAction {
@@ -63,15 +63,18 @@ class DriverApiConfig(
 
     companion object {
         /**
-         * Only staging / development / local hosts are accepted. Preproduction shares the production database,
-         * so it is refused as well. There is deliberately no override.
+         * Only staging / development / local hosts are accepted. Preproduction is refused by default,
+         * like production. The only override is for the TEST organisation on either: it needs
+         * TMS_ALLOW_PRODUCTION=yes AND the exact host listed in TMS_PROD_API_HOSTS (comma separated).
          */
         fun requireNonProductionHost(url: String) {
             val host = URI.create(url).host?.lowercase() ?: throw IllegalArgumentException("Not a valid URL: $url")
             val allowed = host == "localhost" || host == "127.0.0.1" || host.contains("staging") || host.contains("development")
-            require(allowed) {
+            val prodOk = System.getenv("TMS_ALLOW_PRODUCTION") == "yes" &&
+                (System.getenv("TMS_PROD_API_HOSTS") ?: "").split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }.contains(host)
+            require(allowed || prodOk) {
                 "Refusing to use '$host' for the Driver API: only staging, development or local hosts are allowed " +
-                    "(preproduction shares the production database)."
+                    "(preproduction and production need the explicit opt-in)."
             }
         }
 
@@ -153,12 +156,29 @@ class DriverApiClient private constructor(
                 "isd_code" to config.dispatcherIsd,
                 "passcode" to config.passcode(),
             ) + DEVICE
-            val res = send(config, http, "POST", "/login", body, config.gatewayAuth())
+            val res = retryWhileUnavailable { send(config, http, "POST", "/login", body, config.gatewayAuth()) }
             val token = res.body["token"]?.toString()
             if (res.http != 200 || res.code != 200 || token.isNullOrBlank()) {
                 throw DriverApiException(res.code, res.message.ifBlank { "login failed" })
             }
             return DriverApiClient(config, http, token)
+        }
+
+        /**
+         * Pre-production answers logins with 502/503/504 or not at all for short spells. Logging in changes no test
+         * data, so it is tried up to four times, 10 s apart; the last answer (or timeout) is passed on unchanged.
+         */
+        private fun retryWhileUnavailable(attempts: Int = 4, request: () -> Response): Response {
+            repeat(attempts - 1) {
+                try {
+                    val res = request()
+                    if (res.http !in 502..504) return res
+                } catch (e: java.net.http.HttpTimeoutException) {
+                    // try again
+                }
+                Thread.sleep(10_000)
+            }
+            return request()
         }
 
         private fun send(
@@ -209,7 +229,8 @@ class DriverApiClient private constructor(
     fun myActiveRides(): List<QueuedRequest> = listOf(2, 3).flatMap { type ->
         val res = call("GET", "/ride-requests/$type")
         if (res.code != 200) throw DriverApiException(res.code, "ride-requests/$type: ${res.message}")
-        rows(res)
+        // These lists cover the whole organisation (seen on pre-prod), so rides held by other drivers are left out.
+        rows(res).filter { it.driverId == null || it.driverId == driverId() }
     }
 
     private fun rows(res: Response): List<QueuedRequest> {
@@ -219,6 +240,7 @@ class DriverApiClient private constructor(
                 id = (it["id"] as? Number)?.toLong() ?: -1,
                 name = it["name"]?.toString().orEmpty(),
                 status = (it["status"] as? Number)?.toInt() ?: -1,
+                driverId = ((it["driver"] as? Map<*, *>)?.get("id") as? Number)?.toLong(),
             )
         }
     }

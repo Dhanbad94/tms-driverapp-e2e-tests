@@ -1,5 +1,6 @@
 package tms.driver.trip
 
+import tms.driver.fixtures.TestEnv
 import io.qameta.allure.Allure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,7 +38,7 @@ import java.time.Duration
 class SeveralRidersTest {
     private lateinit var creds: Credentials
     private val pickup = "Terminal 5E"
-    private val middle = "Mannheim Rd"
+    private val middle = TestEnv.MIDDLE_STOP
     private val last = "Door 3 - Bus/Shuttle Ctr"
 
     @BeforeEach

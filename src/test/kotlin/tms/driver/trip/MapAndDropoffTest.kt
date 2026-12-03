@@ -1,5 +1,6 @@
 package tms.driver.trip
 
+import tms.driver.fixtures.TestEnv
 import io.qameta.allure.Allure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -142,9 +143,9 @@ class MapAndDropoffTest {
         assertTrue(change.noMatchShown(), "'No match found' should be shown")
 
         step("When the search is cleared and a stop is chosen, then UPDATE is on")
-        val offered = change.search("Mannheim")
-        assertTrue("Mannheim Rd" in offered, "Mannheim Rd should be offered, but $offered was")
-        change.choose("Mannheim Rd")
+        val offered = change.search(TestEnv.MIDDLE_STOP_SEARCH)
+        assertTrue(TestEnv.MIDDLE_STOP in offered, "${TestEnv.MIDDLE_STOP} should be offered, but $offered was")
+        change.choose(TestEnv.MIDDLE_STOP)
         assertTrue(change.isUpdateEnabled(), "UPDATE should be on once a stop is chosen")
 
         step("And CANCEL returns to the trip view with the drop-off unchanged")
@@ -186,8 +187,8 @@ class MapAndDropoffTest {
         step("Given a trip has started and a new drop-off has been chosen on Change Drop-off")
         val (_, trip) = startTrip(rides, 226)
         val change = trip.tapRider(0).openMenu().changeDropoff()
-        assertTrue("Mannheim Rd" in change.search("Mannheim"))
-        change.choose("Mannheim Rd")
+        assertTrue(TestEnv.MIDDLE_STOP in change.search(TestEnv.MIDDLE_STOP_SEARCH))
+        change.choose(TestEnv.MIDDLE_STOP)
         assertTrue(change.isUpdateEnabled())
         val adb = Adb()
         try {

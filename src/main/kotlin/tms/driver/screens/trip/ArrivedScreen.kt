@@ -26,7 +26,15 @@ class ArrivedScreen : BaseScreen() {
     private val pickupList: By = Ids.by("rv_pickups")
     private val dropoffList: By = Ids.by("rv_dropoff")
 
-    fun waitUntilShown(timeout: Duration = Duration.ofSeconds(40)): ArrivedScreen { waits.visible(proceed, timeout); return this }
+    private val askArrived: By = Ids.by("mark_arrived_at")
+
+    /** Some builds (pre-prod 2.0.8) first ask "Mark arrived at: <stop>"; that sheet is confirmed on the way. */
+    fun waitUntilShown(timeout: Duration = Duration.ofSeconds(40)): ArrivedScreen {
+        waits.anyVisible(proceed, askArrived, timeout = timeout)
+        if (waits.isVisibleNow(askArrived)) tap(Ids.by("btn_confirm"))
+        waits.visible(proceed, timeout)
+        return this
+    }
     fun isShown(timeout: Duration = Duration.ofSeconds(3)): Boolean = waits.appears(proceed, timeout)
 
     fun stopName(): String = textOf(title)

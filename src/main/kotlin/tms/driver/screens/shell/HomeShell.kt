@@ -11,6 +11,11 @@ import java.time.Duration
  * UNVERIFIED against a post-login UI dump.
  */
 class HomeShell : BaseScreen() {
+    private companion object {
+        /** The QA organisation; pre-production's QA driver belongs to more than one. Override with TMS_ORG_NAME. */
+        const val DEFAULT_ORG = "Automated OD ASAP"
+    }
+
     private val driverName: By = Ids.by("tv_driver_name")
     private val dutySwitch: By = Ids.by("sw_duty")
     private val navHome: By = Ids.by("cl_nav_home")
@@ -21,8 +26,23 @@ class HomeShell : BaseScreen() {
     /** True when a multi-org driver is shown the organisation picker before the dashboard. */
     fun isOrgPickerShown(): Boolean = waits.isVisibleNow(orgPicker)
 
+    /** On the "Select Organization" screen: picks the organisation with exactly this name and confirms. */
+    fun chooseOrganisation(name: String) {
+        val row = By.xpath("//*[@resource-id='${Ids.of("org_name")}' and @text='$name']")
+        val confirm = Ids.by("confirm_btn")
+        tap(row)
+        // Tapping an organisation that was already ticked unticks it (CONFIRM greys out): tap it once more.
+        Thread.sleep(500)
+        if (!waits.visible(confirm).isEnabled) tap(row)
+        tap(confirm)
+    }
+
     fun waitUntilShown(timeout: Duration = Duration.ofSeconds(45)): HomeShell {
-        waits.anyVisible(driverName, dutySwitch, navHome, timeout = timeout)
+        waits.anyVisible(driverName, dutySwitch, navHome, orgPicker, timeout = timeout)
+        if (isOrgPickerShown()) {
+            chooseOrganisation(System.getenv("TMS_ORG_NAME")?.takeIf { it.isNotBlank() } ?: DEFAULT_ORG)
+            waits.anyVisible(driverName, dutySwitch, navHome, timeout = timeout)
+        }
         dismissIntroIfShown()
         return this
     }
