@@ -152,7 +152,7 @@ class DriverApiClientTest {
     @DisplayName("Production and preproduction hosts are refused, staging is accepted")
     fun refusesProductionHosts() {
         assertThrows(IllegalArgumentException::class.java) { DriverApiConfig.requireNonProductionHost("https://driverapp.trackmyshuttle.com/driver/api/v1") }
-        assertThrows(IllegalArgumentException::class.java) { DriverApiConfig.requireNonProductionHost("https://driverapp-preprod.trackmyshuttle.com/driver/api/v1") }
+        assertThrows(IllegalArgumentException::class.java) { DriverApiConfig.requireNonProductionHost("https://driverapi-preprod.trackmyshuttle.com/driver/api/v3") }
         DriverApiConfig.requireNonProductionHost("https://driverapi-staging.trackmyshuttle.com/driver/api/v3")
     }
 

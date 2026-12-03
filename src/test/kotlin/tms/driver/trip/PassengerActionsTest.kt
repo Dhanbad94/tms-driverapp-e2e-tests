@@ -1,5 +1,6 @@
 package tms.driver.trip
 
+import tms.driver.fixtures.TestEnv
 import io.qameta.allure.Allure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -85,7 +86,7 @@ class PassengerActionsTest {
     @Test
     @DisplayName("[PAX-008] Change Drop-off lists the current stops, can be cancelled, and moves the drop-off to the stop the driver picks")
     fun changeDropoff(rides: RideFixture) {
-        val newStop = "Mannheim Rd"
+        val newStop = TestEnv.MIDDLE_STOP
         step("Given a ride from $pickup to $dropoff is assigned and the trip has started")
         rides.assignedRide(spec(72))
         val trip = startTrip()
@@ -106,7 +107,7 @@ class PassengerActionsTest {
 
         step("When the driver changes the drop-off to '$newStop' and taps UPDATE, then the trip view lists the new drop-off")
         val again = trip.tapRider(0).openMenu().changeDropoff()
-        val found = again.search("Mannheim")
+        val found = again.search(TestEnv.MIDDLE_STOP_SEARCH)
         observe("search-results", found.joinToString(" | "))
         assertTrue(newStop in found, "The search should offer $newStop, but offered $found")
         again.choose(newStop)

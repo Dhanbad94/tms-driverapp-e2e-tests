@@ -105,7 +105,7 @@ Each ride gets a **unique rider name** and a **random, different pickup and drop
 (10 stops); the other rider details (5 guests, ADA, note, phone) come from `testdata/ride-request.json`
 (the template holds a placeholder phone: set `TMS_RIDER_PHONE` to the number that should receive the SMS). **Creating a ride sends SMS messages to the rider phone.** Credentials are
 read from environment variables only (see `.env.example`); only staging / development / local hosts are accepted
-(preproduction shares the production database and is refused, with no override).
+(preproduction is refused without the explicit opt-in described below).
 
 - `./gradlew test` runs both clients and the ride fixture against local stubs (43 tests, no device). Findings built in: the Rider API rejects `"note": null` (the key is left out), an unassigned ride is cancelled with `request-action` (assigned ones with `dispatch-action`), and staging refuses a second ride for a driver who already has one waiting to start.
 - `./gradlew tripTest` runs the trip tests on the emulator (TRIP-001, Phase T1 `HomeWithDispatchTest` and Phase T2 `StartTripTest`, Phase T3 `TripViewTest`, Phase T4 `ReachDestinationTest`, Phase T5 `RequestsTabsTest` and `PassengerActionsTest`, Phase T6 `RequestsIntakeTest`, Phase T7 `OperatorEventsTest`, `TwoRidesTest`, `StateLifecycleTest` and `MultiRiderStopTest`, Phase T8 `LocationTest`, Phase T9 `ShuttleTest`, Phase T10 `HelpTest`, Phase T11 `NavigationTest`, Phase T12 `MapAndDropoffTest`, `OperatorOnTripViewTest` and `ProfilePhotoTest`, Phase T14 `RequestsSearchTest`; see `docs/trip-lifecycle-test-plan.md`). TRIP-001: **passed against real staging** (2026-10-27). It needs the Rider
@@ -224,3 +224,8 @@ Credentials come from environment variables (`TMS_DRIVER_PHONE`, `TMS_DRIVER_PAS
 `TMS_DRIVER_ISD`, `TMS_DRIVER_COUNTRY`); failure screenshots can show the typed phone number, so keep
 `build/artifacts` out of shared reports. The duty-toggle test changes and restores the driver's duty state; the
 `sms` test sends real SMS messages (Forgot passcode and Resend) to the QA phone.
+
+## Running on production (test organisation only)
+
+Refused by default. For the production TEST org: `TMS_ALLOW_PRODUCTION=yes TMS_PROD_API_HOSTS=<host> ./gradlew smokeTest -Penv=production`
+with the release APK in `TMS_APK_PATH` and the prod credentials in the environment. Pre-production (its own database) needs the same opt-in (`-Penv=pre_production`). See `docs/production-run-plan.md`.

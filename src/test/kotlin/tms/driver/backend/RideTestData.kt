@@ -1,6 +1,7 @@
 package tms.driver.backend
 
 import org.openqa.selenium.json.Json
+import tms.driver.core.config.EnvConfig
 import kotlin.random.Random
 
 /**
@@ -10,8 +11,11 @@ import kotlin.random.Random
 object RideTestData {
     private val json = Json()
 
+    /** An environment can override a file with testdata/<env>/<name> (stop ids differ between servers). */
     private fun resource(name: String): String =
-        RideTestData::class.java.getResourceAsStream("/testdata/$name")?.readBytes()?.toString(Charsets.UTF_8)
+        (RideTestData::class.java.getResourceAsStream("/testdata/${EnvConfig.resolveEnvName()}/$name")
+            ?: RideTestData::class.java.getResourceAsStream("/testdata/$name"))
+            ?.readBytes()?.toString(Charsets.UTF_8)
             ?: error("Missing test data resource /testdata/$name")
 
     private fun map(text: String): Map<*, *> = json.toType(text, Map::class.java)

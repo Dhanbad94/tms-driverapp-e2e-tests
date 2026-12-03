@@ -38,6 +38,19 @@ class ConfigSanityTest {
     }
 
     @Test
+    fun `shipped production file stays refused without the opt-in`() {
+        // TMS_ALLOW_PRODUCTION is not set in the normal test environment
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("TMS_ALLOW_PRODUCTION") != "yes")
+        assertThrows(IllegalArgumentException::class.java) { EnvConfig.load("production") }
+    }
+
+    @Test
+    fun `shipped pre-production file stays refused without the opt-in`() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("TMS_ALLOW_PRODUCTION") != "yes")
+        assertThrows(IllegalArgumentException::class.java) { EnvConfig.load("pre_production") }
+    }
+
+    @Test
     fun `unknown environment file fails clearly`() {
         assertThrows(IllegalArgumentException::class.java) { EnvConfig.load("does-not-exist") }
     }

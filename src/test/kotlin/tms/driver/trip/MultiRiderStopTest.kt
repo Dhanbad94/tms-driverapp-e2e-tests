@@ -1,5 +1,6 @@
 package tms.driver.trip
 
+import tms.driver.fixtures.TestEnv
 import io.qameta.allure.Allure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -44,7 +45,7 @@ class MultiRiderStopTest {
     private lateinit var creds: Credentials
     private lateinit var secondConfig: DriverApiConfig
     private val pickup = "Terminal 5E"
-    private val middle = "Mannheim Rd"
+    private val middle = TestEnv.MIDDLE_STOP
     private val last = "Door 3 - Bus/Shuttle Ctr"
 
     @BeforeEach

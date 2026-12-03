@@ -1,5 +1,6 @@
 package tms.driver.trip
 
+import tms.driver.fixtures.TestEnv
 import io.qameta.allure.Allure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -68,11 +69,13 @@ class ShuttleTest {
         val home = loginToHome()
 
         step("Then the header shows the organisation and the shuttle")
-        assertEquals("Automated OD ASAP QA", home.organisationText())
+        assertEquals(TestEnv.ORGANISATION, home.organisationText())
         assertEquals(own, home.shuttleText())
 
-        step("And the organisation is not a link, as the account has only one")
-        assertFalse(home.isOrganisationEnabled(), "With one organisation there is nothing to switch to")
+        if (!TestEnv.preProduction) { // the pre-prod QA driver belongs to two organisations
+            step("And the organisation is not a link, as the account has only one")
+            assertFalse(home.isOrganisationEnabled(), "With one organisation there is nothing to switch to")
+        }
 
         step("When the driver taps the shuttle, then 'Select Shuttle' lists both shuttles")
         val list = openList(home)

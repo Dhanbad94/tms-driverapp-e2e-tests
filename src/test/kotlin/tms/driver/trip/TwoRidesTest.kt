@@ -1,5 +1,6 @@
 package tms.driver.trip
 
+import tms.driver.fixtures.TestEnv
 import io.qameta.allure.Allure
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -49,7 +50,7 @@ class TwoRidesTest {
     }
 
     private fun rideA(seed: Long) = RideSpec(partySize = 3, ada = false, note = "First", seed = seed, pickupName = "Terminal 5E", dropoffName = "Door 3 - Bus/Shuttle Ctr")
-    private fun rideB(seed: Long) = RideSpec(partySize = 2, ada = false, note = "Second", seed = seed, pickupName = "Mannheim Rd", dropoffName = "Terminal 3 10000")
+    private fun rideB(seed: Long) = RideSpec(partySize = 2, ada = false, note = "Second", seed = seed, pickupName = TestEnv.MIDDLE_STOP, dropoffName = TestEnv.FAR_STOP)
 
     private fun openTripView(): TripViewScreen {
         LoginFlow(creds).loginToHome()
@@ -85,7 +86,7 @@ class TwoRidesTest {
         trip.waitUntilShown().waitForEstimatedTimes()
         observe("stops-on-the-route", trip.stopNames().joinToString(" > "))
         assertEquals(3, trip.stopNames().size, "Stops: ${trip.stopNames()}")
-        assertTrue(trip.stopNames().containsAll(listOf("Mannheim Rd", "Terminal 3 10000", "Door 3 - Bus/Shuttle Ctr")), "Stops: ${trip.stopNames()}")
+        assertTrue(trip.stopNames().containsAll(listOf(TestEnv.MIDDLE_STOP, TestEnv.FAR_STOP, "Door 3 - Bus/Shuttle Ctr")), "Stops: ${trip.stopNames()}")
     }
 
     @Tag("smoke")
