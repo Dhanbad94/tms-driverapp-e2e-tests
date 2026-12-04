@@ -1,0 +1,78 @@
+{
+  "verdict": "FAILED",
+  "total": 132,
+  "passed": 25,
+  "failed": 10,
+  "skipped": 97,
+  "pass_rate": 71,
+  "retried": 0,
+  "passed_on_retry": 0,
+  "duration_seconds": 948.5,
+  "meta": {
+    "App": "com.trackmyshuttle.driver.staging v2.0.5 (126)",
+    "Environment": "staging",
+    "Commit": "f65a335e",
+    "Branch": "main",
+    "Trigger": "schedule",
+    "Run": "https://github.com/Dhanbad94/tms-driverapp-e2e-tests/actions/runs/47284158361",
+    "Suite": "regressionTest"
+  },
+  "suites": {
+    "regressionTest": {
+      "total": 132,
+      "failed": 10
+    }
+  },
+  "failures": [
+    {
+      "id": "PASS-001",
+      "title": "A driver with the correct passcode reaches the home screen",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "SES-002",
+      "title": "Signing out from Profile asks for confirmation and fully ends the session",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "SES-003b",
+      "title": "The toolbar Sign Out button logs the driver out immediately, with no confirmation",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "SH-001",
+      "title": "The home screen greets the driver and the bottom tabs open their screens",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "AUTH-012",
+      "title": "Submitting the phone number while offline shows a connectivity message",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "SH-009",
+      "title": "Losing the network shows an offline banner and the app recovers when it returns",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "CP-001",
+      "title": "Change Passcode rejects a wrong current passcode and a new passcode that does not match",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "PR-001",
+      "title": "Profile shows the driver's details and Edit Profile rejects missing or invalid fields",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "SES-001",
+      "title": "A logged-in driver stays logged in after the app is closed and reopened",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "AUTH-003",
+      "title": "Tapping the phone number area opens the login form",
+      "suite": "regressionTest"
+    }
+  ]
+}
