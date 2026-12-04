@@ -113,8 +113,13 @@ read from environment variables only (see `.env.example`); only staging / develo
 - `./gradlew exploreTest` is a developer tool that saves UI dumps and shows what an API login does to the app session.
 - Home-screen ids confirmed live: `atv_label` ("You have 1 dispatch"), `tv_guest` ("5 Guests"), `tv_ada`, `tv_stops`
   ("2 Stops"), `btn_go` ("START TRIP", upper case), `tv_org`, `tv_shuttle`.
-- CI: `_e2e.yml` does not yet pass the new variables (`TMS_RIDER_API_URL`, `TMS_RIDER_BEARER`, `TMS_DISPATCHER_USE_QA_DRIVER`
-  or `TMS_DISPATCHER_*`); until it does, the trip suite is skipped there.
+- CI: `_e2e.yml` passes the rider, dispatcher and second-driver settings. Ride tests run only when the GitHub environment
+  of the server (`staging`, `pre_production`, `production`) or the repository holds them; load them with
+  `scripts/ci/set-env-secrets.sh <server> <env-file> [apk-url]`. Schedules (UTC 08:00): staging Tue and Thu, pre-production
+  Wed and production Fri (each off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
+  `true`).
+- A test that fails because the emulator broke is run once more (not the trip tests) and marked as retried. CI uploads the
+  relevant device log lines as `device-health.log`.
 
 Test plan for the full trip lifecycle (117 scenarios, phased): [`docs/trip-lifecycle-test-plan.md`](docs/trip-lifecycle-test-plan.md).
 

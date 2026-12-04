@@ -98,7 +98,10 @@ def read_junit(results_dir: Path) -> list[Case]:
     cases: list[Case] = []
     for xml_file in sorted(results_dir.glob("*/TEST-*.xml")):
         suite_task = xml_file.parent.name
-        for tc in ET.parse(xml_file).getroot().iter("testcase"):
+        root = ET.parse(xml_file).getroot()
+        # DriverExtension runs a test again after a device error and logs one line naming it.
+        device_retries = set(re.findall(r"DEVICE-RETRY \[(.+?)\] after a device error", root.findtext("system-out") or ""))
+        for tc in root.iter("testcase"):
             status, message, trace = "passed", "", ""
             fail = tc.find("failure")
             if fail is None:
@@ -118,6 +121,7 @@ def read_junit(results_dir: Path) -> list[Case]:
                 seconds=float(tc.get("time") or 0),
                 message=message,
                 trace=trace,
+                attempts=2 if tc.get("name", "") in device_retries else 1,
             ))
     return merge_attempts(cases)
 
