@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the staging APK, refuses anything that is not the staging/development flavor, and writes
+# Downloads the APK of the server under test (TMS_ENV), refuses a package that does not belong to it, and writes
 # build/ci-meta.json for the dashboard header. Exports TMS_APK_PATH to later steps via GITHUB_ENV.
 #
 #   TMS_APK_URL          required: where to download the APK (workflow input or secret)
@@ -21,7 +21,8 @@ if [ -n "$drive_id" ]; then
 fi
 
 mkdir -p apps build
-out="apps/driver-staging.apk"
+server="${TMS_ENV:-staging}"
+out="apps/driver-${server}.apk"
 args=(--fail --location --silent --show-error --retry 3 --output "$out")
 [ -n "${TMS_APK_AUTH_HEADER:-}" ] && args+=(--header "$TMS_APK_AUTH_HEADER")
 curl "${args[@]}" "$url"
@@ -46,14 +47,23 @@ pkg="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging")"
 vname="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
 vcode="$(sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
 
-case "$pkg" in
-  com.trackmyshuttle.driver.staging | com.trackmyshuttle.driver.development) ;;
-  *)
-    echo "::error::Refusing APK with package '$pkg'. Expected the staging or development flavor (never production)."
-    rm -f "$out"
-    exit 2
-    ;;
+base="com.trackmyshuttle.driver"
+case "$server" in
+  staging | development) allowed="$base.staging $base.development" ;;
+  pre_production) allowed="$base.pre_prod" ;;
+  production) allowed="$base" ;;
+  *) echo "::error::Unknown environment '$server'"; exit 2 ;;
 esac
+if [[ "$server" == *production && "${TMS_ALLOW_PRODUCTION:-}" != "yes" ]]; then
+  echo "::error::'$server' needs the variable TMS_ALLOW_PRODUCTION=yes in the GitHub environment of that name."
+  rm -f "$out"
+  exit 2
+fi
+if [[ " $allowed " != *" $pkg "* ]]; then
+  echo "::error::Refusing APK with package '$pkg' for '$server'. Expected: $allowed."
+  rm -f "$out"
+  exit 2
+fi
 
 echo "APK package=$pkg version=$vname ($vcode) size=$(du -h "$out" | cut -f1)"
 echo "TMS_APK_PATH=$PWD/$out" >> "$GITHUB_ENV"

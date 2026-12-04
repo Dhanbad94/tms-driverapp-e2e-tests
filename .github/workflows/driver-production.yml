@@ -1,0 +1,43 @@
+# Scheduled and manual runs against Production (test org). Friday 08:00 UTC: regression.
+# TEST organisation only. The schedule stays off until the repository variable PROD_SCHEDULE_ENABLED=true (set it after a
+# clean manual smoke run), and the "production" GitHub environment should require a reviewer's approval for every run.
+name: Driver App — Production (test org)
+
+on:
+  schedule:
+    - cron: '0 8 * * 5'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        default: smoke
+        options: [smoke, auth, trip, regression]
+      apk_url:
+        description: APK URL to test (leave empty to use the TMS_APK_URL secret of the production environment)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One run at a time: every run drives the same QA driver account on this server.
+concurrency:
+  group: driver-e2e-production
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    if: github.event_name == 'workflow_dispatch' || vars.PROD_SCHEDULE_ENABLED == 'true'
+    permissions:
+      contents: write # lets the reusable workflow push the redacted dashboard to gh-pages
+    uses: ./.github/workflows/_e2e.yml
+    with:
+      env_name: production
+      tasks: ${{ format('{0}Test', inputs.suite || 'regression') }}
+      label: production-${{ inputs.suite || 'regression' }}
+      apk_url: ${{ inputs.apk_url || '' }}
+      timeout_minutes: ${{ inputs.suite == 'smoke' && 90 || 330 }}
+      publish: false # set true to also put the redacted dashboard on public GitHub Pages
+      notify: true
+    secrets: inherit

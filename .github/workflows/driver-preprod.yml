@@ -1,0 +1,43 @@
+# Scheduled and manual runs against Pre-production. Wednesday 08:00 UTC: regression.
+# The schedule stays off until the repository variable PREPROD_SCHEDULE_ENABLED=true (set it once the
+# "pre_production" environment has its secrets and APK and a manual run has worked).
+name: Driver App — Pre-production
+
+on:
+  schedule:
+    - cron: '0 8 * * 3'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        default: regression
+        options: [smoke, auth, trip, regression]
+      apk_url:
+        description: APK URL to test (leave empty to use the TMS_APK_URL secret of the pre_production environment)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One run at a time: every run drives the same QA driver account on this server.
+concurrency:
+  group: driver-e2e-pre_production
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    if: github.event_name == 'workflow_dispatch' || vars.PREPROD_SCHEDULE_ENABLED == 'true'
+    permissions:
+      contents: write # lets the reusable workflow push the redacted dashboard to gh-pages
+    uses: ./.github/workflows/_e2e.yml
+    with:
+      env_name: pre_production
+      tasks: ${{ format('{0}Test', inputs.suite || 'regression') }}
+      label: pre_production-${{ inputs.suite || 'regression' }}
+      apk_url: ${{ inputs.apk_url || '' }}
+      timeout_minutes: ${{ inputs.suite == 'smoke' && 90 || 330 }}
+      publish: false # set true to also put the redacted dashboard on public GitHub Pages
+      notify: true
+    secrets: inherit

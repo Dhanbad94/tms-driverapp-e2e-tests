@@ -69,4 +69,5 @@ jobs:
       label: ${{ needs.plan.outputs.suite }}
       apk_url: ${{ inputs.apk_url || '' }}
       notify: true
+      timeout_minutes: ${{ needs.plan.outputs.suite == 'smoke' && 90 || 330 }}
     secrets: inherit

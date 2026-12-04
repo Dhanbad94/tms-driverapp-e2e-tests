@@ -1,6 +1,7 @@
-# Reusable: boots an Android emulator, starts Appium, runs the given Gradle test task(s) against the
-# staging APK, builds the custom dashboard, and (optionally) publishes the redacted dashboard + Slack.
-# Called by ci.yml (pull requests) and driver-staging.yml (scheduled / manual).
+# Reusable: boots an Android emulator, starts Appium, runs the given Gradle test task(s) against the APK of one
+# server, builds the custom dashboard, and (optionally) publishes the redacted dashboard + Slack.
+# Called by ci.yml (pull requests) and driver-staging.yml / driver-preprod.yml / driver-production.yml.
+# Each server has a GitHub environment with the same name as env_name; its secrets override the repository ones.
 name: E2E on emulator (reusable)
 
 on:
@@ -20,10 +21,15 @@ on:
         required: false
         default: ''
       env_name:
-        description: Config file under config/environments (staging or development; production is refused)
+        description: Config file under config/environments, and the name of the GitHub environment holding its secrets
         type: string
         required: false
         default: staging
+      timeout_minutes:
+        description: Job time limit. A full regression with all ride tests needs hours
+        type: number
+        required: false
+        default: 90
       publish:
         description: Publish the redacted dashboard to GitHub Pages (also needs the PUBLISH_REPORT repository variable = true)
         type: boolean
@@ -44,7 +50,8 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    environment: ${{ inputs.env_name }}
     permissions:
       contents: write # push the redacted dashboard to gh-pages when PUBLISH_REPORT is on
     outputs:
@@ -68,6 +75,22 @@ jobs:
       TMS_TRIP_API_URL: ${{ secrets.TMS_TRIP_API_URL }}
       TMS_TRIP_AUTH_VALUE: ${{ secrets.TMS_TRIP_AUTH_VALUE }}
       TMS_TRIP_DRIVER_ID: ${{ secrets.TMS_TRIP_DRIVER_ID }}
+      # Without the rider API settings every ride test is skipped; without driver 2 the two-driver tests are.
+      TMS_RIDER_API_URL: ${{ secrets.TMS_RIDER_API_URL }}
+      TMS_RIDER_ORG: ${{ secrets.TMS_RIDER_ORG }}
+      TMS_RIDER_BEARER: ${{ secrets.TMS_RIDER_BEARER }}
+      TMS_RIDER_GATEWAY_AUTH: ${{ secrets.TMS_RIDER_GATEWAY_AUTH }}
+      TMS_RIDER_PHONE: ${{ secrets.TMS_RIDER_PHONE }}
+      TMS_DISPATCHER_USE_QA_DRIVER: ${{ vars.TMS_DISPATCHER_USE_QA_DRIVER }}
+      TMS_DISPATCHER_ISD: ${{ vars.TMS_DISPATCHER_ISD }}
+      TMS_DISPATCHER_PHONE: ${{ secrets.TMS_DISPATCHER_PHONE }}
+      TMS_DISPATCHER_PASSCODE: ${{ secrets.TMS_DISPATCHER_PASSCODE }}
+      TMS_DRIVER2_ISD: ${{ vars.TMS_DRIVER2_ISD }}
+      TMS_DRIVER2_PHONE: ${{ secrets.TMS_DRIVER2_PHONE }}
+      TMS_DRIVER2_PASSCODE: ${{ secrets.TMS_DRIVER2_PASSCODE }}
+      # Opt-in for pre-production / production (TEST organisation only). Set only in those GitHub environments.
+      TMS_ALLOW_PRODUCTION: ${{ vars.TMS_ALLOW_PRODUCTION }}
+      TMS_PROD_API_HOSTS: ${{ secrets.TMS_PROD_API_HOSTS }}
 
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +119,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Download and verify the staging APK
+      - name: Download and verify the APK
         run: bash scripts/ci/fetch-apk.sh
 
       # The tests were written against a 320x640 @160dpi AVD (see README, "Verification status"), so the
@@ -110,7 +133,7 @@ jobs:
           target: google_apis
           arch: x86_64
           avd-name: tms_api34
-          ram-size: 2048M
+          ram-size: 4096M
           force-avd-creation: false
           emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
@@ -150,6 +173,7 @@ jobs:
           path: |
             build/reports/dashboard/
             build/reports/tests/
+            build/device-health.log
             build/allure-results/
             build/artifacts/
             build/test-results/
@@ -158,14 +182,27 @@ jobs:
           retention-days: 14
 
       - name: Upload test evidence (redacted, public repositories)
-        if: always() && !github.event.repository.private
+        if: always() && !github.event.repository.private && inputs.env_name == 'staging'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-${{ inputs.label }}-${{ github.run_id }}
           path: |
             build/reports/dashboard-public/
             build/reports/tests/
+            build/device-health.log
             build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Public repository, pre-production / production: the redacted dashboard only, no raw test results.
+      - name: Upload the redacted dashboard only (public repositories, other servers)
+        if: always() && !github.event.repository.private && inputs.env_name != 'staging'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ inputs.label }}-${{ github.run_id }}
+          path: |
+            build/reports/dashboard-public/
+            build/device-health.log
           if-no-files-found: warn
           retention-days: 14
 
@@ -226,22 +263,23 @@ jobs:
           DURATION: ${{ needs.e2e.outputs.duration }}
           URL: ${{ needs.e2e.outputs.report_url }}
           LABEL: ${{ inputs.label }}
+          SERVER: ${{ inputs.env_name == 'pre_production' && 'Pre-production' || inputs.env_name == 'production' && 'Production (test org)' || inputs.env_name == 'development' && 'Development' || 'Staging' }}
         run: |
           if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "Slack webhook not configured, skipping"; exit 0; fi
           [ -z "$URL" ] && URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           # Pass/fail comes from the parsed failed-count, and anything unparseable counts as a failure.
           if [[ "$FAILED" =~ ^[0-9]+$ ]] && [ "$FAILED" -eq 0 ] && [ "$RESULT" == "success" ]; then
-            emoji="✅"; color="#36a64f"; head="Driver app tests passed"
+            emoji="✅"; color="#36a64f"; head="Driver app tests passed: $SERVER"
           else
-            emoji="❌"; color="#dc3545"; head="Driver app tests failed"
+            emoji="❌"; color="#dc3545"; head="Driver app tests failed: $SERVER"
           fi
-          payload="$(jq -n --arg color "$color" --arg head "$emoji $head" --arg suite "$LABEL" \
+          payload="$(jq -n --arg color "$color" --arg head "$emoji $head" --arg suite "$LABEL" --arg server "$SERVER" \
             --arg total "$TOTAL" --arg passed "$PASSED" --arg failed "$FAILED" --arg skipped "$SKIPPED" --arg retried "${RETRIED:-0}" \
             --arg dur "$DURATION" --arg url "$URL" '{attachments:[{color:$color,blocks:[
               {type:"header",text:{type:"plain_text",text:$head,emoji:true}},
               {type:"section",fields:[
                 {type:"mrkdwn",text:("*Suite:*\n"+$suite)},
-                {type:"mrkdwn",text:("*Environment:*\nStaging")},
+                {type:"mrkdwn",text:("*Environment:*\n"+$server)},
                 {type:"mrkdwn",text:("*Passed:* "+$passed+" / "+$total)},
                 {type:"mrkdwn",text:("*Failed:* "+$failed+"   *Skipped:* "+$skipped)},
                 {type:"mrkdwn",text:("*Test time:* "+$dur+"   *Retried:* "+$retried)}]},
