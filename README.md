@@ -176,13 +176,16 @@ To run on a physical device with a release-style build:
 |---|---|---|
 | `.github/workflows/ci.yml` | pull request / push to `main` | `./gradlew test` (no device), then `smokeTest` on an emulator |
 | `.github/workflows/driver-staging.yml` | Tue/Thu 08:00 UTC regression; manual | `smoke`, `auth`, `trip`, `regression` (= smoke + auth + trip, no SMS) or `sms` (needs `confirm_sms`) |
-| `.github/workflows/_e2e.yml` | called by the two above | emulator + Appium + Gradle + dashboard + optional Pages and Slack |
+| `.github/workflows/driver-pickme-staging.yml` | Tue/Thu 10:00 UTC; manual | `pickMeTest` (Fixed Route Pick Me, driver 3656), its own concurrency group |
+| `.github/workflows/_e2e.yml` | called by the workflows above | emulator + Appium + Gradle + dashboard + optional Pages and Slack |
 
 Runs share one staging backend and one QA driver account, so they are serialized (`concurrency: driver-e2e-staging`).
 
 Repository **secrets**: `TMS_APK_URL` (staging APK download URL; or pass `apk_url` when dispatching),
 `TMS_APK_AUTH_HEADER` (optional, e.g. `Authorization: Bearer ...`), `TMS_DRIVER_PHONE`, `TMS_DRIVER_PASSCODE`,
 `TMS_TRIP_API_URL`, `TMS_TRIP_AUTH_VALUE`, `TMS_TRIP_DRIVER_ID` (trip tests), `SLACK_WEBHOOK_URL` (optional).
+Pick Me run: `TMS_PICKME_DRIVER_PHONE`, `TMS_PICKME_DRIVER_PASSCODE`, and `TMS_PICKME_APK_URL` (a driver app v2.0.7+
+build; used for `pickMeTest` instead of `TMS_APK_URL` when set).
 Repository **variables**: `TMS_DRIVER_ISD`, `TMS_DRIVER_COUNTRY` (optional), `PUBLISH_REPORT=true` (publish the redacted
 dashboard to GitHub Pages / `gh-pages`).
 `scripts/ci/fetch-apk.sh` refuses any APK whose package is not the staging or development flavor.
