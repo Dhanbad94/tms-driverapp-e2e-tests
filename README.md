@@ -123,6 +123,30 @@ read from environment variables only (see `.env.example`); only staging / develo
 
 Test plan for the full trip lifecycle (117 scenarios, phased): [`docs/trip-lifecycle-test-plan.md`](docs/trip-lifecycle-test-plan.md).
 
+## Fixed Route Pick Me tests (driver side)
+
+Separate from the ASAP suite: `src/test/kotlin/tms/driver/pickme/` with page objects in
+`src/main/kotlin/tms/driver/screens/pickme/` and the rider-side client `backend/PickMeRiderApi.kt`. They need driver app
+v2.0.7 (versionCode 135) or later; earlier builds have no Pick Me.
+
+```bash
+export TMS_PICKME_DRIVER_PHONE=9205313836          # Pick Me driver 3656 on AUTOFR
+export TMS_PICKME_DRIVER_PASSCODE=...               # from a secret store, never committed
+./gradlew pickMeTest -Penv=staging
+```
+
+Each test logs the driver in, creates its own request through the rider Pick Me API (org AUTOFR, route 2499
+"E Block Sector 55 Market", stop 18607 "Sector 57/58 Chowk", rider phone +91 8676913831; override with `TMS_PICKME_*`,
+see `PickMeConfig`), checks the app and the server, and cancels every request it made. Covered: a request reaching
+Home (banner, card box, review sheet), reject with a listed reason and with "Other", assign then cancel, assign and
+confirm, move back to the queue, and the rider cancelling.
+
+Rules: the Pick Me drivers are shared and a login ends their open trip, so run one session at a time; the tests refuse
+to log in "Pick Me Android Driver" (9205313838). They are not part of `smokeTest` / `regressionTest`.
+
+Home and its sheets are Jetpack Compose without test tags, so locators use visible text and XPath 1
+(`enforceXPath1`). Differences from the Figma design found on 2026-12-07 are tracked as roadmap cards and not asserted.
+
 ## Real devices and release builds
 
 Not yet verified: everything above ran on an emulator against a **debug** build (`debuggable=true`, `v2.0.5`).
