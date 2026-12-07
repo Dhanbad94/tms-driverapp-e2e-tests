@@ -41,14 +41,20 @@ class Credentials private constructor(
         const val DEFAULT_COUNTRY = "India"
 
         /** Returns null when the variables are not set, so tests can skip instead of fail. */
-        fun fromEnvironment(): Credentials? {
-            val phone = System.getenv("TMS_DRIVER_PHONE")?.takeIf { it.isNotBlank() } ?: return null
-            val pass = System.getenv("TMS_DRIVER_PASSCODE")?.takeIf { it.isNotBlank() } ?: return null
-            require(pass.length == 4 && pass.all { it.isDigit() }) { "TMS_DRIVER_PASSCODE must be 4 digits" }
+        fun fromEnvironment(): Credentials? = fromEnvironment("TMS_DRIVER")
+
+        /**
+         * Another driver account from `<prefix>_PHONE` / `<prefix>_PASSCODE` (optional `<prefix>_ISD` / `<prefix>_COUNTRY`),
+         * e.g. prefix `TMS_PICKME_DRIVER` for the Fixed Route Pick Me driver. Null when the phone or passcode is not set.
+         */
+        fun fromEnvironment(prefix: String): Credentials? {
+            val phone = System.getenv("${prefix}_PHONE")?.takeIf { it.isNotBlank() } ?: return null
+            val pass = System.getenv("${prefix}_PASSCODE")?.takeIf { it.isNotBlank() } ?: return null
+            require(pass.length == 4 && pass.all { it.isDigit() }) { "${prefix}_PASSCODE must be 4 digits" }
             return Credentials(
                 phone, pass,
-                System.getenv("TMS_DRIVER_ISD")?.takeIf { it.isNotBlank() },
-                System.getenv("TMS_DRIVER_COUNTRY")?.takeIf { it.isNotBlank() },
+                System.getenv("${prefix}_ISD")?.takeIf { it.isNotBlank() },
+                System.getenv("${prefix}_COUNTRY")?.takeIf { it.isNotBlank() },
             )
         }
     }

@@ -112,3 +112,14 @@ tasks.register<Test>("exploreTest") {
     configureCommon()
     useJUnitPlatform { includeTags("explore") }
 }
+
+// Fixed Route Pick Me, driver side (needs TMS_PICKME_DRIVER_PHONE / _PASSCODE and driver app v2.0.7 or later).
+// Kept out of smoke / regression: the Pick Me drivers are shared and a login ends their open trip.
+tasks.register<Test>("pickMeTest") {
+    group = "verification"
+    description = "Runs @pickme tests (Pick Me requests on the driver app) against a live Appium session."
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    configureCommon()
+    useJUnitPlatform { includeTags("pickme") }
+}
