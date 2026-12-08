@@ -100,6 +100,30 @@ last trip 10:00 PM IST, first 06:00 AM IST). Starting a trip at the origin worke
 
 Not run yet, for the same reason as phase 2 (no requests after the route's last trip of the day).
 
+### Phase 4 (in progress, 2026-12-08)
+
+- `PickMeScheduleTest`: PM-D01 to D06 on **route 2499's live schedule** (never edited). Before the app logs in, each test
+  reads `route-list` `next_trip` and `route-trips/2499` and works out what the app should show. The rules for that live in
+  `ScheduleText` (`backend/PickMeSchedule.kt`), mirrored from TripStartsInChip, formatEta, StartTripPopup and
+  AppMapper.canStartAt in the 4 Dec build. The test then checks the screen against them.
+- `ScheduleTextTest` (tag `config`, no device) pins those rules. Two buffer times are kept apart:
+  - the buffer opens at start − `buffer_min`, which decides whether there is a popup;
+  - a late trip can be started until the server's `buffer_until_unix`.
+- When the time of a run doesn't give a test its case, that test is skipped and says why:
+  - D03 needs the next own or unassigned trip more than 45 min away;
+  - D04 needs it 15 to 45 min away (the conflict window, with the 45 min placeholder duration);
+  - D06 needs another driver's trip next.
+- D06 checks the take-over popup, then presses CANCEL. It takes the trip over only with `TMS_PICKME_ALLOW_TAKEOVER=yes`,
+  because a take-over notifies the other driver and the operator.
+- Page objects:
+  - `PickMeTripListScreen`;
+  - Home `chipText`, `viewAllTripsText` and `openTripList`;
+  - `StartTripPopup` detail readers: scheduled time, UNCHANGED, the "Ends about" / "Conflict:" line, and "… will be notified."
+- Framework 5 (a client for temporary schedules on route 2500) is still **blocked on decision 1** (operator credentials).
+  Until then, D03–D06 run only when 2499's schedule happens to fit.
+
+Not run on a device yet.
+
 ## 3. Scenarios to automate
 
 Types: P positive, N negative, C boundary. Pri: P0 must have, P1 should, P2 nice, P3 later.
