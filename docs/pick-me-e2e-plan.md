@@ -86,6 +86,20 @@ Read from the installed build (4 Dec, commit `dfe607a3`), which differs from the
 Not run yet: the rider API refuses requests after the route's last trip of the day ("No more trips on this route today";
 last trip 10:00 PM IST, first 06:00 AM IST). Starting a trip at the origin worked and showed the origin as "Arrived".
 
+
+### Phase 3 (in progress, 2026-12-08)
+
+- `PickMeInTripMoreTest`: PM-B09 (reject in a trip), B10 (rider cancels an accepted request), B12 (banner and VIEW on the
+  trip screen), and corner cases PM-F20 to F26.
+- `PickMeAcceptedFromHomeTest`: PM-C01 (accepted on Home, then started), C02 (driver 3657 accepts by API; runs only with
+  `TMS_PICKME_ALLOW_DRIVER2=yes`, decision 3), F30.
+- `PickMeHomeCornerTest`: corner cases PM-F01 to F11.
+- `SecondPickMeRider` (second phone +91 9205313831) for two riders at once; `PickMeTestSupport` shares the trip steps.
+- PM-E (passenger counts) is **blocked**: ridership is off for AUTOFR (`dashboard` `ridership_count: false`), so the
+  ridership screen never opens. It needs ridership switched on for AUTOFR or another org (decision 6).
+
+Not run yet, for the same reason as phase 2 (no requests after the route's last trip of the day).
+
 ## 3. Scenarios to automate
 
 Types: P positive, N negative, C boundary. Pri: P0 must have, P1 should, P2 nice, P3 later.
@@ -146,6 +160,54 @@ Re-run the October PX-001 to PX-017 against the v2.0.7 ridership screen, plus th
 "Total passenger count cannot exceed %d." and "Max %d riders per drop-off." (`passengerPickDrop/RidershipCountUtils`).
 Keep only what a dump confirms. P1 as a group.
 
+### PM-F: corner cases (positive, negative, edge)
+
+Type: P positive, N negative, C edge. Status: **auto** = test written (class in brackets), **blocked** = needs a decision or a
+build, **manual** = not automatable on the emulator. Rules are from the 4 Dec build's source unless marked "server".
+
+**Home: reason sheet and request lifecycle** (`PickMeHomeCornerTest`)
+
+| ID | Type | Scenario | Expected | Status |
+|---|---|---|---|---|
+| PM-F01 | N | REJECT, no reason chosen | DONE off; on once a reason is picked; request still pending | auto |
+| PM-F02 | N | "Other" with empty / spaces-only text | DONE off (text is trimmed); on with real text | auto |
+| PM-F03 | N | Rider cancels while the reason sheet is open | Sheet closes by itself; request cancelled, not rejected | auto |
+| PM-F04 | N | Rider cancels while the review sheet is open | Row leaves the sheet; box leaves Home | auto |
+| PM-F05 | C | Two riders at one stop (second phone +91 9205313831) | "2 New On-Demand Requests"; one stop header, both riders | auto |
+| PM-F06 | C | Two requests, one accepted | "1 New Request" • "1 Accepted"; the other still pending | auto |
+| PM-F07 | C | Party of three | Sheet shows 3; age "just now" / "Request n min ago" | auto |
+| PM-F08 | P | Banner closed, then a new request | Banner comes back | auto |
+| PM-F09 | C | App restarted with a pending request | Box reloaded from the server | auto |
+| PM-F10 | N | Reject while offline | Sheet stays open (retry); request pending; back online DONE rejects | auto |
+| PM-F11 | N | Review sheet closed with no action | Request stays pending | auto |
+| PM-F12 | N | Double tap DONE | One action sent (the VM ignores taps while sending) | manual (timing) |
+| PM-F13 | C | Request expires on Home (max wait / end of service day) | Box leaves Home | blocked: max wait unknown (server) |
+| PM-F14 | N | Rider asks again from the same phone while one is open | Refused by the server ("An active Pick Me request already exists…"); nothing new for the driver | covered by the rider suite |
+| PM-F15 | N | Request after the route's last trip | Refused ("No more trips on this route today", server); no banner | observed 2026-12-08; tests skip then |
+
+**During a trip** (`PickMeInTripMoreTest`, `PickMeInTripTest`)
+
+| ID | Type | Scenario | Expected | Status |
+|---|---|---|---|---|
+| PM-F20 | N | Rider cancels a pending request during the trip | Pending box and chip leave the stop | auto |
+| PM-F21 | P | Pick Me Arrived: BACK, then STAY ON PAGE | Mark kept; GO TO NEXT STOP sends it | auto |
+| PM-F22 | C | PICKED UP changed to NO SHOW before leaving | Radio: one mark per rider; server gets no_show | auto |
+| PM-F23 | C | Two riders at the stop, one marked | GO TO NEXT STOP off until both marked; each rider's own state | auto |
+| PM-F24 | N | System back on Pick Me Arrived | "Go back?"; GO BACK drops the marks | auto |
+| PM-F25 | N | GO TO NEXT STOP with nobody marked | Off; nothing sent | auto |
+| PM-F26 | C | Party of three during the trip | Sheet shows 3; picked_up | auto |
+| PM-F27 | N | pickup-status refused (400) | Error text above the bottom bar; marks kept | manual (needs a server fault) |
+| PM-F28 | C | App restarted mid-trip with an accepted rider | Trip screen restored with the rider on the stop | to add (phase 5) |
+| PM-F29 | C | Request on another route during the trip | No banner on the trip screen (own route only) | blocked: needs Pick Me on a second route (decision 1) |
+| PM-F31 | C | Auto-arrival at the on-demand stop (ETA < 60 s) | Pick Me Arrived opens once, not again on refresh | blocked: 8 Dec build |
+| PM-F32 | C | Ridership on: COMPLETE TRIP at the origin | Counts saved, trip ends, "Trip completed" popup | blocked: 8 Dec build + ridership on |
+
+**Accepted before the trip** (`PickMeAcceptedFromHomeTest`)
+
+| ID | Type | Scenario | Expected | Status |
+|---|---|---|---|---|
+| PM-F30 | N | Rider accepted on route 2499, trip started on another route (2500) | No trip runs on 2500 (server: an accepted rider keeps the driver on its route) | auto; expectation to confirm on first run |
+
 ### Out of scope or manual
 
 ADD STOP (hidden in the code), RFID reader (hardware), Call Now (opens the dialler), push notification type 3 (needs FCM to the
@@ -194,3 +256,4 @@ Each phase runs through `pickMeTest` and the Tue/Thu schedule.
 3. **Second driver.** May the tests log driver 3657 in by API for PM-C02? (Its passcode is in the rider repo's `.env`.)
 4. **Test tags.** Ask Harleen to add Compose test tags (`testTagsAsResourceId`) to the Pick Me screens?
 5. **Builds.** Ask for a new staging build from `feature/pick_me_functionality` after each merge, so the tests follow the branch.
+6. **Ridership.** May ridership be switched on for AUTOFR (or another org be used) so PM-E and PM-F32 can run?

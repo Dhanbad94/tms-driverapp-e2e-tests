@@ -20,17 +20,27 @@ class PickMeExtension : ParameterResolver, AfterEachCallback {
     private val namespace = ExtensionContext.Namespace.create(PickMeExtension::class.java)
 
     override fun supportsParameter(p: ParameterContext, e: ExtensionContext) =
-        p.parameter.type == PickMeRiderClient::class.java || p.parameter.type == PickMeConfig::class.java
+        p.parameter.type in listOf(PickMeRiderClient::class.java, PickMeConfig::class.java, SecondPickMeRider::class.java)
 
     override fun resolveParameter(p: ParameterContext, e: ExtensionContext): Any {
         val config = config()
-        return if (p.parameter.type == PickMeConfig::class.java) config
-        else e.getStore(namespace).getOrComputeIfAbsent("rider", { PickMeRiderClient(config) }, PickMeRiderClient::class.java)
+        val store = e.getStore(namespace)
+        return when (p.parameter.type) {
+            PickMeConfig::class.java -> config
+            SecondPickMeRider::class.java -> store.getOrComputeIfAbsent(
+                "second", { SecondPickMeRider(PickMeRiderClient(config.copy(riderPhone = SECOND_RIDER_PHONE))) }, SecondPickMeRider::class.java,
+            )
+            else -> store.getOrComputeIfAbsent("rider", { PickMeRiderClient(config) }, PickMeRiderClient::class.java)
+        }
     }
 
     override fun afterEach(context: ExtensionContext) {
-        val rider = context.getStore(namespace).remove("rider", PickMeRiderClient::class.java) ?: return
-        val leftOpen = rider.cancelEverythingCreated()
+        val store = context.getStore(namespace)
+        val riders = listOfNotNull(
+            store.remove("rider", PickMeRiderClient::class.java),
+            store.remove("second", SecondPickMeRider::class.java)?.client,
+        )
+        val leftOpen = riders.flatMap { it.cancelEverythingCreated() }
         if (leftOpen.isNotEmpty()) {
             log.error("Pick Me requests left open after cleanup: {}", leftOpen)
             throw AssertionError("Pick Me requests left open after cleanup: $leftOpen")
@@ -38,9 +48,18 @@ class PickMeExtension : ParameterResolver, AfterEachCallback {
     }
 
     companion object {
+        /** The team's second test rider number (+91), allowed alongside the default one. */
+        const val SECOND_RIDER_PHONE = "9205313831"
+
         fun config(): PickMeConfig = PickMeConfig.fromEnvironment(EnvConfig.resolveEnvName())
             ?: throw org.opentest4j.TestAbortedException(
                 "No Pick Me route for '${EnvConfig.resolveEnvName()}': set TMS_PICKME_RIDE_URL, _API_URL, _ORG, _ROUTE_ID, _ROUTE_NAME, _STOP_ID, _STOP_NAME",
             )
     }
 }
+
+/**
+ * A second guest rider on another phone (+91 [PickMeExtension.SECOND_RIDER_PHONE]): one phone can hold only one open
+ * request, so tests with two riders at once use this one as well. Cleaned up like the first.
+ */
+class SecondPickMeRider(val client: PickMeRiderClient)

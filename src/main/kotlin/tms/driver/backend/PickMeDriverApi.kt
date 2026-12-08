@@ -50,14 +50,14 @@ class PickMeDriverConfig(
          * TMS_PICKME_DRIVER_API_URL (staging default [STAGING_URL]), the gateway's TMS_PICKME_DRIVER_GATEWAY_USER / _PASS, and
          * the Pick Me driver's TMS_PICKME_DRIVER_PHONE / _PASSCODE. Null when any of them is missing, so callers can skip.
          */
-        fun fromEnvironment(envName: String): PickMeDriverConfig? {
+        fun fromEnvironment(envName: String, driverPrefix: String = "TMS_PICKME_DRIVER"): PickMeDriverConfig? {
             fun env(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
             val url = env("TMS_PICKME_DRIVER_API_URL") ?: STAGING_URL.takeIf { envName == "staging" } ?: return null
             return PickMeDriverConfig(
                 baseUrl = url,
                 gatewayUser = env("TMS_PICKME_DRIVER_GATEWAY_USER") ?: return null,
                 gatewayPass = env("TMS_PICKME_DRIVER_GATEWAY_PASS") ?: return null,
-                driver = Credentials.fromEnvironment("TMS_PICKME_DRIVER") ?: return null,
+                driver = Credentials.fromEnvironment(driverPrefix) ?: return null,
             )
         }
     }
@@ -176,6 +176,12 @@ class PickMeDriverClient private constructor(
         }
 
     fun pickShuttle(vin: String): DriverAnswer = call("POST", "pick-shuttle", mapOf("shuttle_update" to vin, "previous_driver" to 0))
+
+    /** `pick-me-action`: 1 accept, 2 reject, 3 back to the queue; a reason for 2 and 3. */
+    fun pickMeAction(requestId: String, action: Int, reason: String? = null): DriverAnswer =
+        call("POST", "pick-me-action", buildMap {
+            put("request_id", requestId); put("action", action); if (reason != null) put("reason", reason)
+        })
 
     fun endTrip(routeId: Long): DriverAnswer = call("POST", "end-trip", mapOf("route_id" to routeId))
 
