@@ -141,6 +141,18 @@ see `PickMeConfig`), checks the app and the server, and cancels every request it
 Home (banner, card box, review sheet), reject with a listed reason and with "Other", assign then cancel, assign and
 confirm, move back to the queue, and the rider cancelling.
 
+Trip start and shuttle tests (`PickMeTripStartTest`, plan PM-A01, A03, A04, A05) also need the driver API gateway:
+
+```bash
+export TMS_PICKME_DRIVER_GATEWAY_USER=... TMS_PICKME_DRIVER_GATEWAY_PASS=...   # Basic auth of the driver API gateway
+```
+
+`PickMeTripExtension` logs the driver in through the driver API (`backend/PickMeDriverApi.kt`) before and after each
+test, ends any open trip (marking unmarked Pick Me riders no-show) and releases the held shuttle. An API login signs the
+app out, so server checks run at the end of a test. Without the gateway variables these tests skip. Route 2499's
+schedule decides what START TRIP does: inside the trip's buffer it starts the scheduled trip; before it the app offers
+"Start a separate trip now?", which the tests accept and record. A take-over popup (another driver's trip) skips them.
+
 Rules: the Pick Me drivers are shared and a login ends their open trip, so run one session at a time; the tests refuse
 to log in "Pick Me Android Driver" (9205313838). They are not part of `smokeTest` / `regressionTest`.
 
@@ -185,7 +197,8 @@ Repository **secrets**: `TMS_APK_URL` (staging APK download URL; or pass `apk_ur
 `TMS_APK_AUTH_HEADER` (optional, e.g. `Authorization: Bearer ...`), `TMS_DRIVER_PHONE`, `TMS_DRIVER_PASSCODE`,
 `TMS_TRIP_API_URL`, `TMS_TRIP_AUTH_VALUE`, `TMS_TRIP_DRIVER_ID` (trip tests), `SLACK_WEBHOOK_URL` (optional).
 Pick Me run: `TMS_PICKME_DRIVER_PHONE`, `TMS_PICKME_DRIVER_PASSCODE`, and `TMS_PICKME_APK_URL` (a driver app v2.0.7+
-build; used for `pickMeTest` instead of `TMS_APK_URL` when set).
+build; used for `pickMeTest` instead of `TMS_APK_URL` when set); `TMS_PICKME_DRIVER_GATEWAY_USER` / `_PASS` for the trip
+tests (skipped without them).
 Repository **variables**: `TMS_DRIVER_ISD`, `TMS_DRIVER_COUNTRY` (optional), `PUBLISH_REPORT=true` (publish the redacted
 dashboard to GitHub Pages / `gh-pages`).
 `scripts/ci/fetch-apk.sh` refuses any APK whose package is not the staging or development flavor.

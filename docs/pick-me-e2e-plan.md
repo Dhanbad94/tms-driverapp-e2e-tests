@@ -48,6 +48,25 @@ Statements that only the live app can settle are marked **CONFIRM**. File names 
 | PM-DRV-006 | Move Request to Queue: toast, pending again, row offers ASSIGN TO SELF | Pass |
 | PM-DRV-007 | Rider cancels: request leaves Home | Pass |
 
+### Phase 1 (in progress, 2026-12-08)
+
+`PickMeTripStartTest` (PM-A01, A03, A04, A05), `PickMeTripExtension` (trip teardown before and after each test),
+`backend/PickMeDriverApi.kt` (driver API client) and `screens/pickme/PickMeTripScreens.kt` (start-trip popups, no-shuttle
+and Confirm Shuttle dialogs, Fixed Route trip screen, COMPLETE TRIP confirmation).
+
+The UI path was walked on staging with driver 3656 (`ExplorePickMeTripTest`): START TRIP 19 min before the 10:00 PM trip
+showed "Start a separate trip now?" with a conflict (START ANYWAY / WAIT UNTIL 10:00 PM); with no shuttle, "Please pick
+shuttle to start trip." then Select Shuttle, whose START TRIP starts the trip directly; with a shuttle, "Confirm Shuttle /
+You are in <shuttle>."; the trip screen shows COMPLETE TRIP, which asks "Are you sure want to complete trip on <route>."
+and returns to Home. Dialog buttons are `btn_positive_vert`. The Select Shuttle rows show tracker state and route, not a
+driver. All three AUTOFR shuttles read RUNNING, so "free" is taken from `shuttle-list` `assigned`.
+
+All four pass on staging (2026-12-08, with the 7 PM-DRV tests: 11 / 11), leaving no trip and no shuttle held. The gateway
+credential is the app's staging `STAG_AUTH_ID` / `STAG_AUTH_PASSWORD` (tms-android `environment.properties`), passed as
+`TMS_PICKME_DRIVER_GATEWAY_USER` / `_PASS`. Found while running them: `trip-details` keeps the last `route_id` after a trip
+ends and `end-trip` answers 200 with no trip, so "trip running" comes from `dashboard` `trip_start` / `route_id`; and only one
+route card is open at a time, so START TRIP is matched to the route's own card.
+
 ## 3. Scenarios to automate
 
 Types: P positive, N negative, C boundary. Pri: P0 must have, P1 should, P2 nice, P3 later.

@@ -92,6 +92,9 @@ jobs:
       # Fixed Route Pick Me driver (3656 on AUTOFR). Without these the Pick Me tests are skipped.
       TMS_PICKME_DRIVER_PHONE: ${{ secrets.TMS_PICKME_DRIVER_PHONE }}
       TMS_PICKME_DRIVER_PASSCODE: ${{ secrets.TMS_PICKME_DRIVER_PASSCODE }}
+      # Driver API gateway (Basic auth) for the Pick Me trip tests; without it they skip, since a trip could not be ended.
+      TMS_PICKME_DRIVER_GATEWAY_USER: ${{ secrets.TMS_PICKME_DRIVER_GATEWAY_USER }}
+      TMS_PICKME_DRIVER_GATEWAY_PASS: ${{ secrets.TMS_PICKME_DRIVER_GATEWAY_PASS }}
       # Opt-in for pre-production / production (TEST organisation only). Set only in those GitHub environments.
       TMS_ALLOW_PRODUCTION: ${{ vars.TMS_ALLOW_PRODUCTION }}
       TMS_PROD_API_HOSTS: ${{ secrets.TMS_PROD_API_HOSTS }}

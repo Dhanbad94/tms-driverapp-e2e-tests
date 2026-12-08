@@ -46,6 +46,47 @@ class PickMeHomeScreen : BaseScreen() {
 
     fun isStartTripShown(): Boolean = waits.isVisibleNow(text("START TRIP"))
 
+    /**
+     * START TRIP inside [routeName]'s card, or null when that card is not expanded. Another card may be expanded instead
+     * (only one is open at a time), so a START TRIP counts only when no other card's "n Stops" line sits between the
+     * route's title and the button (seen 2026-12-08: route 2500's card open while the test wanted 2499).
+     */
+    private fun startTripIn(routeName: String): org.openqa.selenium.WebElement? {
+        val title = driver.findElements(text(routeName)).firstOrNull() ?: return null
+        val titleY = title.location.y
+        val stopsYs = driver.findElements(By.xpath("//*[contains(@text, ' Stops') or contains(@text, ' Stop')]")).map { it.location.y }
+        return driver.findElements(text("START TRIP")).firstOrNull { button ->
+            val y = button.location.y
+            y > titleY && stopsYs.count { it > titleY && it < y } == 1
+        }
+    }
+
+    /** Expands [routeName]'s card unless it already shows START TRIP. */
+    fun expandRoute(routeName: String, timeout: Duration = Duration.ofSeconds(15)): PickMeHomeScreen {
+        if (startTripIn(routeName) == null) tapRoute(routeName)
+        val end = System.nanoTime() + timeout.toNanos()
+        while (startTripIn(routeName) == null) {
+            check(System.nanoTime() < end) { "START TRIP did not appear in the $routeName card" }
+            Thread.sleep(500)
+        }
+        return this
+    }
+
+    /** START TRIP in [routeName]'s card (expanding it first). What follows depends on the shuttle and the schedule (see [StartTripPopup]). */
+    fun tapStartTrip(routeName: String) {
+        expandRoute(routeName)
+        Thread.sleep(700) // the card animates open
+        startTripIn(routeName)!!.click()
+    }
+
+    /** The shuttle row under the organisation reads "Select Shuttle" while the driver holds none. */
+    fun isNoShuttleShown(timeout: Duration = Duration.ofSeconds(5)): Boolean = waits.appears(selectShuttle, timeout)
+
+    fun isShuttleShown(name: String, timeout: Duration = Duration.ofSeconds(15)): Boolean = waits.appears(text(name), timeout)
+
+    /** Taps "Select Shuttle" (no shuttle held), which opens the Select Shuttle list. */
+    fun tapSelectShuttle() = tap(selectShuttle)
+
     /** The orange banner's first line, e.g. "You have On-Demand Request at E Block Sector 55 Market"; null when not shown. */
     fun bannerText(timeout: Duration = Duration.ofSeconds(1)): String? =
         if (waits.appears(banner, timeout)) textOf(banner) else null
