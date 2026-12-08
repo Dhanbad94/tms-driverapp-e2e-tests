@@ -38,6 +38,21 @@ class PickMeReviewSheet : BaseScreen() {
     /** The phone shown under the rider, e.g. "+91-8676913831". */
     fun phoneText(riderName: String): String = textOf(By.xpath("//*[@text='$riderName']/following::*[starts-with(@text, '+')][1]"))
 
+    /** The party size shown right after the rider's name, e.g. "3". */
+    fun partySizeText(riderName: String): String = textOf(By.xpath("//*[@text='$riderName']/following::*[@text!=''][1]"))
+
+    /** "just now" or "Request n min ago" on the rider's row. */
+    fun requestAgeText(riderName: String): String = textOf(By.xpath("//*[@text='$riderName']/following::*[@text!=''][2]"))
+
+    fun isRiderShown(riderName: String, timeout: Duration = Duration.ofSeconds(1)): Boolean = waits.appears(text(riderName), timeout)
+
+    /** Waits until the rider's row leaves the sheet (or the sheet closes); true if it did. */
+    fun waitForRiderGone(riderName: String, timeout: Duration = Duration.ofSeconds(30)): Boolean =
+        runCatching { waits.gone(text(riderName), timeout) }.getOrDefault(false)
+
+    /** How many times [stopName] heads a group (one header per stop, however many riders). */
+    fun stopHeaderCount(stopName: String): Int = driver.findElements(text(stopName)).size
+
     fun isCallNowShown(): Boolean = waits.isVisibleNow(text("Call Now"))
 
     fun isRejectShown(riderName: String): Boolean = waits.isVisibleNow(textAfter(riderName, "REJECT"))

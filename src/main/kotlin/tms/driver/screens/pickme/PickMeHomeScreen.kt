@@ -91,7 +91,15 @@ class PickMeHomeScreen : BaseScreen() {
     fun bannerText(timeout: Duration = Duration.ofSeconds(1)): String? =
         if (waits.appears(banner, timeout)) textOf(banner) else null
 
-    fun closeBanner() = tap(bannerClose)
+    fun closeBanner() {
+        tap(bannerClose)
+        runCatching { waits.gone(banner, Duration.ofSeconds(10)) }
+    }
+
+    fun isBannerShown(): Boolean = waits.isVisibleNow(banner)
+
+    /** Waits until the card's box shows [text] (e.g. "2 New On-Demand Requests", "1 New Request"); true if it did. */
+    fun waitForBoxText(boxText: String, timeout: Duration = Duration.ofSeconds(45)): Boolean = waits.appears(text(boxText), timeout)
 
     /** Waits for the "n New On-Demand Request" box; returns its text, or null if it does not appear in time. */
     fun waitForNewRequestBox(timeout: Duration = Duration.ofSeconds(45)): String? =

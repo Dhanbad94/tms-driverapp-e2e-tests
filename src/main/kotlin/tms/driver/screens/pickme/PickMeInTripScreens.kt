@@ -60,6 +60,25 @@ class PickMeTripStopList : BaseScreen() {
         return PickMeReviewSheet()
     }
 
+    /**
+     * The Pick Me banner on the trip screen (PickMeRequestBanner.kt): "You have On-Demand Request at <route>" with the stop
+     * name below, VIEW (opens the review sheet) and Close. Shown for requests on the trip's own route.
+     */
+    fun bannerText(timeout: Duration = Duration.ofSeconds(45)): String? {
+        val banner = PickMeLocators.textStarting("You have On-Demand Request at")
+        return if (waits.appears(banner, timeout)) textOf(banner) else null
+    }
+
+    /** VIEW on the banner: opens the review sheet. */
+    fun tapBannerView(): PickMeReviewSheet {
+        tap(text("VIEW"))
+        return PickMeReviewSheet()
+    }
+
+    /** True when the stop list (or map card) lists [riderName] anywhere, pending or accepted. */
+    fun waitForRiderChipGone(riderName: String, timeout: Duration = Duration.ofSeconds(45)): Boolean =
+        runCatching { waits.gone(text(riderName), timeout) }.getOrDefault(false)
+
     /** True when a rider chip with [riderName] is on screen (list or map card). */
     fun isRiderChipShown(riderName: String, timeout: Duration = Duration.ofSeconds(1)): Boolean = waits.appears(text(riderName), timeout)
 
