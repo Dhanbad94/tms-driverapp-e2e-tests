@@ -8,7 +8,7 @@ on:
   workflow_call:
     inputs:
       tasks:
-        description: Gradle test task(s) to run, space separated (smokeTest, authTest, tripTest, regressionTest, smsTest)
+        description: Gradle test task(s) to run, space separated (smokeTest, authTest, tripTest, regressionTest, smsTest, pickMeTest)
         type: string
         required: true
       label:
@@ -66,7 +66,8 @@ jobs:
     env:
       CI: true
       TMS_ENV: ${{ inputs.env_name }}
-      TMS_APK_URL: ${{ inputs.apk_url || secrets.TMS_APK_URL }}
+      # pickMeTest needs driver app v2.0.7+, which TMS_APK_URL may not be yet; TMS_PICKME_APK_URL wins for that task when set.
+      TMS_APK_URL: ${{ inputs.apk_url || (contains(inputs.tasks, 'pickMeTest') && secrets.TMS_PICKME_APK_URL) || secrets.TMS_APK_URL }}
       TMS_APK_AUTH_HEADER: ${{ secrets.TMS_APK_AUTH_HEADER }}
       TMS_DRIVER_PHONE: ${{ secrets.TMS_DRIVER_PHONE }}
       TMS_DRIVER_PASSCODE: ${{ secrets.TMS_DRIVER_PASSCODE }}
@@ -88,6 +89,9 @@ jobs:
       TMS_DRIVER2_ISD: ${{ vars.TMS_DRIVER2_ISD }}
       TMS_DRIVER2_PHONE: ${{ secrets.TMS_DRIVER2_PHONE }}
       TMS_DRIVER2_PASSCODE: ${{ secrets.TMS_DRIVER2_PASSCODE }}
+      # Fixed Route Pick Me driver (3656 on AUTOFR). Without these the Pick Me tests are skipped.
+      TMS_PICKME_DRIVER_PHONE: ${{ secrets.TMS_PICKME_DRIVER_PHONE }}
+      TMS_PICKME_DRIVER_PASSCODE: ${{ secrets.TMS_PICKME_DRIVER_PASSCODE }}
       # Opt-in for pre-production / production (TEST organisation only). Set only in those GitHub environments.
       TMS_ALLOW_PRODUCTION: ${{ vars.TMS_ALLOW_PRODUCTION }}
       TMS_PROD_API_HOSTS: ${{ secrets.TMS_PROD_API_HOSTS }}
