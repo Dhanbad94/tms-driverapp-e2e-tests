@@ -161,6 +161,20 @@ class PickMeDriverClient private constructor(
         return (d["route_id"] as? Number)?.toLong() ?: 0L
     }
 
+    /** The route's stops in run order with coordinates (`new-route-details` `stop_list`). */
+    fun routeStops(routeId: Long): List<RouteStop> =
+        (call("POST", "new-route-details", mapOf("route_id" to routeId)).response["stop_list"] as? List<*>).orEmpty().mapNotNull { row ->
+            val m = row as? Map<*, *> ?: return@mapNotNull null
+            RouteStop(
+                id = (m["stop_id"] as? Number)?.toLong() ?: return@mapNotNull null,
+                name = m["name"]?.toString().orEmpty(),
+                latitude = m["latitude"]?.toString()?.toDoubleOrNull() ?: return@mapNotNull null,
+                longitude = m["longitude"]?.toString()?.toDoubleOrNull() ?: return@mapNotNull null,
+                isOrigin = m["is_origin"] == true,
+                isOnDemand = m["is_on_demand"] == true,
+            )
+        }
+
     fun pickShuttle(vin: String): DriverAnswer = call("POST", "pick-shuttle", mapOf("shuttle_update" to vin, "previous_driver" to 0))
 
     fun endTrip(routeId: Long): DriverAnswer = call("POST", "end-trip", mapOf("route_id" to routeId))
@@ -199,3 +213,13 @@ class PickMeDriverClient private constructor(
         }
     }
 }
+
+/** A stop of a Fixed Route, in run order (`new-route-details`). */
+data class RouteStop(
+    val id: Long,
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val isOrigin: Boolean,
+    val isOnDemand: Boolean,
+)
