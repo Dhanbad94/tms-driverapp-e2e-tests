@@ -37,6 +37,21 @@ class PickMeConfigTest {
     }
 
     @Test
+    fun `the driver API client refuses production hosts`() {
+        if (System.getenv("TMS_ALLOW_PRODUCTION") == "yes") return
+        assertThrows(IllegalArgumentException::class.java) {
+            tms.driver.backend.DriverApiConfig.requireNonProductionHost("https://driverapi.trackmyshuttle.com/driver/api/v1")
+        }
+        tms.driver.backend.DriverApiConfig.requireNonProductionHost(tms.driver.backend.PickMeDriverConfig.STAGING_URL)
+    }
+
+    @Test
+    fun `the driver API has no default outside staging`() {
+        if (System.getenv("TMS_PICKME_DRIVER_API_URL") != null) return
+        assertNull(tms.driver.backend.PickMeDriverConfig.fromEnvironment("pre_production"))
+    }
+
+    @Test
     fun `closed requests need no cleanup`() {
         assertEquals(true, PickMeRequestState(200, "rejected", null, "").closed)
         assertEquals(true, PickMeRequestState(200, "accepted", "picked_up", "").closed)
