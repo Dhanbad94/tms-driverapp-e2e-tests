@@ -161,6 +161,28 @@ class PickMeDriverClient private constructor(
         return (d["route_id"] as? Number)?.toLong() ?: 0L
     }
 
+    /** The route's next scheduled trip (`route-list` `next_trip`), or null when it has none today. */
+    fun nextTrip(routeId: Long): ScheduledTrip? {
+        // route-list's response is a list, which call() does not keep
+        val raw = send(http, config.baseUrl, "GET", "route-list", null, "Bearer $token", Duration.ofSeconds(30))
+        return (raw["response"] as? List<*>).orEmpty().firstRoute(routeId)
+    }
+
+    private fun List<*>.firstRoute(routeId: Long): ScheduledTrip? {
+        val route = mapNotNull { it as? Map<*, *> }.firstOrNull { ((it["id"] ?: it["route_id"]) as? Number)?.toLong() == routeId } ?: return null
+        if (route["has_next_trip"] == false) return null
+        return (route["next_trip"] as? Map<*, *>)?.let { ScheduledTrip.from(it) }
+    }
+
+    /** Today's trips of the route (`route-trips/<route>`). */
+    fun routeTrips(routeId: Long): RouteTrips {
+        val r = call("GET", "route-trips/$routeId").response
+        return RouteTrips(
+            serviceDate = r["service_date"]?.toString(),
+            trips = (r["trips"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let { m -> ScheduledTrip.from(m) } },
+        )
+    }
+
     /** The route's stops in run order with coordinates (`new-route-details` `stop_list`). */
     fun routeStops(routeId: Long): List<RouteStop> =
         (call("POST", "new-route-details", mapOf("route_id" to routeId)).response["stop_list"] as? List<*>).orEmpty().mapNotNull { row ->

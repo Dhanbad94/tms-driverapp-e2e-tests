@@ -79,6 +79,27 @@ class PickMeHomeScreen : BaseScreen() {
         startTripIn(routeName)!!.click()
     }
 
+    /** The "STARTS IN …" / "STARTS NOW" / "TRIP DELAYED BY …" chip on [routeName]'s card, or null when it has none. */
+    fun chipText(routeName: String): String? = driver.findElements(
+        By.xpath("//*[@text='$routeName']/following::*[starts-with(@text, 'STARTS ') or starts-with(@text, 'TRIP DELAYED BY')][1]"),
+    ).firstOrNull()?.let { runCatching { it.text }.getOrNull() }
+
+    /** "VIEW ALL n TRIPS" (or "VIEW 1 TRIP") at the foot of [routeName]'s expanded card; null when not shown. */
+    fun viewAllTripsText(routeName: String): String? {
+        expandRoute(routeName)
+        return driver.findElements(viewAllTrips(routeName)).firstOrNull()?.text
+    }
+
+    private fun viewAllTrips(routeName: String): By =
+        By.xpath("//*[@text='$routeName']/following::*[starts-with(@text, 'VIEW ') and contains(@text, 'TRIP')][1]")
+
+    /** Opens the route's trip list ("Today, <date>"). */
+    fun openTripList(routeName: String): PickMeTripListScreen {
+        expandRoute(routeName)
+        tap(viewAllTrips(routeName))
+        return PickMeTripListScreen().waitUntilShown()
+    }
+
     /** The shuttle row under the organisation reads "Select Shuttle" while the driver holds none. */
     fun isNoShuttleShown(timeout: Duration = Duration.ofSeconds(5)): Boolean = waits.appears(selectShuttle, timeout)
 

@@ -47,6 +47,25 @@ class StartTripPopup : BaseScreen() {
 
     fun takeOverAndStart() = tap(takeOverAndStart)
 
+    /** All texts in the popup, top to bottom (title, rows, notes, buttons). */
+    fun texts(): List<String> = driver.findElements(By.xpath("//*[@text!='']")).mapNotNull { runCatching { it.text }.getOrNull() }
+
+    /** "New Trip" row value, e.g. "09:36 PM – 10:21 PM". */
+    fun newTripRange(): String = textOf(By.xpath("//*[@text='New Trip']/following::*[contains(@text, ' – ')][1]"))
+
+    /** "Trip Scheduled" row value, e.g. "10:00 PM". */
+    fun scheduledTime(): String = textOf(By.xpath("//*[@text='Trip Scheduled']/following::*[@text!=''][1]"))
+
+    fun isUnchangedShown(): Boolean = waits.isVisibleNow(text("UNCHANGED"))
+
+    /** The green "Ends about …" or red "Conflict: …" line. */
+    fun noteText(): String = textOf(By.xpath("//*[starts-with(@text, 'Ends about') or starts-with(@text, 'Conflict:')]"))
+
+    /** Take over: "<driver> and your operator will be notified." */
+    fun notifiedText(): String = textOf(PickMeLocators.textContaining("and your operator will be notified."))
+
+    fun isTextShown(t: String): Boolean = waits.isVisibleNow(text(t))
+
     /** WAIT UNTIL (separate trip) or CANCEL (take over): closes the popup without starting. */
     fun dismiss() {
         if (waits.isVisibleNow(waitUntil)) tap(waitUntil) else tap(text("CANCEL"))
@@ -137,4 +156,44 @@ class NoShuttleDialog : BaseScreen() {
     fun messageText(): String = textOf(message)
     fun selectShuttle() = tap(positive)
     fun cancel() = tap(negative)
+}
+
+/**
+ * The route's trip list (TripListScreen.kt), opened by "VIEW ALL n TRIPS": header "Today, <Mmm d yyyy>" (the bare date when
+ * the service day is not today), then a card per trip with its time, chip, stop count and driver ("--", or "<name> (You)"),
+ * VIEW DETAILS and START TRIP. START TRIP is enabled only for the earliest upcoming trip, or a late trip until its buffer
+ * ends. With no trips: "No Trips for the day".
+ */
+class PickMeTripListScreen : BaseScreen() {
+    init { PickMeLocators.useXPath1(driver) }
+
+    private val header: By = By.xpath("//*[starts-with(@text, 'Today, ') or @text='No Trips for the day' or contains(@text, ' 20')]")
+    private val noTrips: By = text("No Trips for the day")
+    private val time: By = By.xpath("//*[string-length(@text)=8 and (substring(@text, 7)='AM' or substring(@text, 7)='PM') and substring(@text, 3, 1)=':']")
+
+    fun waitUntilShown(timeout: Duration = Duration.ofSeconds(30)): PickMeTripListScreen {
+        waits.visible(header, timeout)
+        return this
+    }
+
+    fun headerText(): String? = driver.findElements(PickMeLocators.textStarting("Today, ")).firstOrNull()?.text
+    fun isNoTripsShown(): Boolean = waits.isVisibleNow(noTrips)
+
+    /** Trip times on screen, top to bottom ("06:00 AM"). */
+    fun tripTimes(): List<String> = driver.findElements(time).map { it.text }
+
+    /** Whether the START TRIP of the card with [time] is enabled. */
+    fun isStartEnabled(time: String): Boolean {
+        val button = driver.findElements(By.xpath("//*[@text='$time']/following::*[@text='START TRIP'][1]")).firstOrNull() ?: return false
+        if (button.getAttribute("enabled") == "false") return false
+        return driver.findElements(By.xpath("//*[@text='$time']/following::*[@text='START TRIP'][1]/ancestor::*[@clickable='true' or @enabled='false'][1]"))
+            .firstOrNull()?.getAttribute("enabled") != "false"
+    }
+
+    /** The chip of the card with [time]. */
+    fun chipText(time: String): String? = driver.findElements(
+        By.xpath("//*[@text='$time']/following::*[starts-with(@text, 'STARTS ') or starts-with(@text, 'TRIP DELAYED BY')][1]"),
+    ).firstOrNull()?.text
+
+    fun back() = driver.navigate().back()
 }
