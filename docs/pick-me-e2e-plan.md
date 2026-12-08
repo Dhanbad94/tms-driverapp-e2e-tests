@@ -67,6 +67,25 @@ credential is the app's staging `STAG_AUTH_ID` / `STAG_AUTH_PASSWORD` (tms-andro
 ends and `end-trip` answers 200 with no trip, so "trip running" comes from `dashboard` `trip_start` / `route_id`; and only one
 route card is open at a time, so START TRIP is matched to the route's own card.
 
+
+### Phase 2 (in progress, 2026-12-08)
+
+`PickMeInTripTest` (PM-B01 to B08), `flows/pickme/RouteWalker.kt` (moves the emulator stop to stop with `adb emu geo fix`;
+stops and coordinates from `new-route-details`), `screens/pickme/PickMeInTripScreens.kt` (stop list with the pending box,
+ACCEPT and rider chips; Pick Me Arrived; "Go back?").
+
+Read from the installed build (4 Dec, commit `dfe607a3`), which differs from the plan's wording:
+- In a trip, ACCEPT in the stop's "1 On-Demand Request" box opens the same review sheet, which still offers REJECT /
+  ASSIGN TO SELF then CONFIRM; no ACCEPT label in the sheet (also on the newest branch). Move Request to Queue is hidden.
+- With ridership off (AUTOFR), the list tab has no arrival button; the MAP VIEW upcoming-stop card offers "I've Arrived"
+  / "Confirm Arrival" for an on-demand stop. The upcoming stop comes from the server's driver board (GPS).
+- Pick Me Arrived: PICK-UPS / NO SHOW / PICKED UP; BACK / GO TO NEXT STOP (on once every rider is marked).
+- Route 2499's stops are in Noida (origin "Automated FR Org" 28.6021, 77.3472; on-demand "Sector 57/58 Chowk" is the
+  third stop), not Gurugram.
+
+Not run yet: the rider API refuses requests after the route's last trip of the day ("No more trips on this route today";
+last trip 10:00 PM IST, first 06:00 AM IST). Starting a trip at the origin worked and showed the origin as "Arrived".
+
 ## 3. Scenarios to automate
 
 Types: P positive, N negative, C boundary. Pri: P0 must have, P1 should, P2 nice, P3 later.
