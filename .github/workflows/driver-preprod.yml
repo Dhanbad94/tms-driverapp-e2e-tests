@@ -1,11 +1,11 @@
-# Scheduled and manual runs against Pre-production. Wednesday 08:00 UTC: regression.
+# Scheduled and manual runs against Pre-production. Wednesday 09:52 UTC (15:22 IST, shared timetable): regression.
 # The schedule stays off until the repository variable PREPROD_SCHEDULE_ENABLED=true (set it once the
 # "pre_production" environment has its secrets and APK and a manual run has worked).
 name: Driver App — Pre-production
 
 on:
   schedule:
-    - cron: '0 8 * * 3'
+    - cron: '52 9 * * 3'
   workflow_dispatch:
     inputs:
       suite:
@@ -31,6 +31,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.PREPROD_SCHEDULE_ENABLED == 'true'
     permissions:
       contents: write # lets the reusable workflow push the redacted dashboard to gh-pages
+      actions: read # its queue job lists the test runs ahead (wait_for_env_turn.sh)
     uses: ./.github/workflows/_e2e.yml
     with:
       env_name: pre_production
