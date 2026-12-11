@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMS Driver App — pickme</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f7fa;color:#333}
+.header{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;padding:28px 40px}
+.header h1{font-size:24px;margin-bottom:6px} .header .meta{opacity:.9;font-size:13px;line-height:1.8}
+.header .meta span{margin-right:6px} .badge{display:inline-block;margin-left:10px;padding:3px 12px;border-radius:14px;font-size:13px;
+ background:#0d9e0d;vertical-align:middle}
+.cards{display:flex;gap:16px;flex-wrap:wrap;padding:24px 40px 8px}
+.card{background:#fff;border-radius:12px;padding:16px 22px;min-width:130px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08);
+ cursor:pointer;border:2px solid transparent} .card.active{border-color:#1a73e8}
+.card .n{font-size:32px;font-weight:700} .card .l{font-size:11px;text-transform:uppercase;color:#666;margin-top:3px}
+.card.p .n{color:#0d9e0d} .card.f .n{color:#d93025} .card.s .n{color:#f9a825} .card.r .n{color:#0d9e0d} .card.d .n{font-size:22px;color:#5f6368}
+.bar{height:8px;margin:14px 40px;border-radius:4px;overflow:hidden;display:flex;background:#e0e0e0}
+.bar i{display:block;height:100%}
+.panel{background:#fff;border-radius:12px;margin:16px 40px;padding:16px 22px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.panel h2{font-size:15px;margin-bottom:10px} .panel.bad{border-left:5px solid #d93025}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 24px;margin:0 40px}
+.grid .panel{margin:16px 0}
+table{border-collapse:collapse;width:100%} th{text-align:left;font-size:11px;text-transform:uppercase;color:#666;padding:8px 10px;border-bottom:2px solid #e0e0e0}
+td{padding:8px 10px;border-bottom:1px solid #f0f0f0;vertical-align:top} td.g{color:#0d9e0d} td.r{color:#d93025} td.y{color:#b06000}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 40px}
+.controls input{flex:1 1 260px;padding:10px 14px;border:1px solid #d0d5dd;border-radius:8px;font-size:14px}
+.chip{cursor:pointer;padding:7px 14px;border:1px solid #d0d5dd;border-radius:20px;background:#fff;font-weight:600;font-size:13px;user-select:none}
+.chip.active{background:#1a73e8;border-color:#1a73e8;color:#fff}
+.tests{margin:8px 40px 40px;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);overflow:hidden}
+tr.area td{background:#f0f4ff;padding:9px 12px} .as{float:right;font-size:12px;color:#666}
+tr.t{cursor:pointer} tr.t:hover{background:#fafbfc} td.id{font-family:monospace;font-size:12px;color:#555;white-space:nowrap}
+.title .tags{margin-top:3px} .tag.retry{background:#fff3e0;color:#b45309;font-weight:600}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;margin-right:4px;border-radius:9px;background:#eef2f7;color:#456}
+tr.d td{background:#fafbfc;padding:10px 14px 16px}
+.err{font:12px monospace;color:#c5221f;background:#fce8e6;padding:7px 10px;border-radius:5px;margin:4px 0;white-space:pre-wrap;word-break:break-word}
+.note{font-size:12px;color:#666;margin:6px 0} pre{font-size:11px;overflow:auto;max-height:260px;background:#f4f4f4;padding:8px;border-radius:5px;margin-top:6px}
+.shots{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0} .shot{max-height:420px;border:1px solid #ddd;border-radius:6px}
+ul.steps{list-style:none;margin:6px 0 0 4px;padding-left:14px;border-left:2px solid #e6e9ef}
+ul.steps li{padding:2px 0;font-size:13px} .ico{display:inline-block;width:16px;font-weight:700}
+li.ok>.ico{color:#0d9e0d} li.bad>.ico{color:#d93025} li.skip>.ico{color:#b06000} .ms{margin-left:8px;color:#999;font-size:11px}
+.flist{padding-left:18px} .flist li{margin-bottom:8px}
+.count{padding:0 40px;color:#888;font-size:12px} .foot{text-align:center;color:#999;font-size:12px;padding:18px}
+@media(max-width:700px){.header,.cards,.controls{padding-left:16px;padding-right:16px}.panel,.tests,.grid,.bar{margin-left:16px;margin-right:16px}}
+</style></head><body>
+<div class="header"><h1>TMS Driver App — pickme<span class="badge">PASSED</span></h1>
+<div class="meta"><span><b>App</b> com.trackmyshuttle.driver.staging v2.0.7 (135)</span> · <span><b>Environment</b> staging</span> · <span><b>Commit</b> 89ba258c</span> · <span><b>Branch</b> main</span> · <span><b>Trigger</b> schedule</span> · <span><b>Run</b> https://github.com/Dhanbad94/tms-driverapp-e2e-tests/actions/runs/48704370534</span> · <span><b>Suite</b> pickMeTest</span><br><span><b>Generated</b> 2026-12-11 03:23 UTC</span><span><b>Variant</b> redacted (no screenshots)</span></div></div>
+<div class="cards">
+<div class="card active" data-f="all"><div class="n">11</div><div class="l">Total</div></div>
+<div class="card p" data-f="passed"><div class="n">7</div><div class="l">Passed</div></div>
+<div class="card f" data-f="failed"><div class="n">0</div><div class="l">Failed</div></div>
+<div class="card s" data-f="skipped"><div class="n">4</div><div class="l">Skipped</div></div>
+
+<div class="card r" data-f="all"><div class="n">100%</div><div class="l">Pass rate</div></div>
+<div class="card d" data-f="all"><div class="n">4m 42s</div><div class="l">Test time</div></div></div>
+<div class="bar" title="passed / failed / skipped">
+<i style="width:63.63636363636363%;background:#0d9e0d"></i>
+<i style="width:0.0%;background:#d93025"></i>
+<i style="width:36.36363636363637%;background:#f9a825"></i></div>
+
+<div class="grid">
+<section class="panel"><h2>By suite (Gradle task)</h2><table><tr><th>Suite</th><th>Total</th><th>Pass</th><th>Fail</th><th>Skip</th><th>Time</th></tr><tr><td>pickMeTest</td><td>11</td><td class='g'>7</td><td class='r'>0</td><td class='y'>4</td><td>4m 42s</td></tr></table></section>
+<section class="panel"><h2>By area</h2><table><tr><th>Area</th><th>Total</th><th>Pass</th><th>Fail</th><th>Skip</th><th>Time</th></tr><tr><td>Other checks</td><td>11</td><td class='g'>7</td><td class='r'>0</td><td class='y'>4</td><td>4m 42s</td></tr></table></section>
+<section class="panel"><h2>Slowest tests</h2><table><tr><th>ID</th><th>Test</th><th>Time</th></tr><tr><td>DRV-005</td><td>ASSIGN TO SELF and CONFIRM accepts the request; the card and sheet show it as accepted</td><td>58.0 s</td></tr><tr><td>DRV-006</td><td>Move Request to Queue with a reason puts an accepted request back to pending</td><td>43.5 s</td></tr><tr><td>DRV-004</td><td>ASSIGN TO SELF then CANCEL leaves the request pending and the buttons as they were</td><td>38.5 s</td></tr><tr><td>DRV-002</td><td>REJECT offers the four reasons; a listed reason rejects the request and clears the card</td><td>37.5 s</td></tr><tr><td>DRV-003</td><td>REJECT with &#x27;Other&#x27; and a typed reason rejects the request</td><td>37.0 s</td></tr></table></section></div>
+<div class="controls"><input type="search" id="q" placeholder="Search by ID, title, tag, suite…" aria-label="Search tests">
+<span class="chip active" data-f="all">All</span><span class="chip" data-f="passed">Passed</span>
+<span class="chip" data-f="failed">Failed</span><span class="chip" data-f="skipped">Skipped</span></div>
+<div class="count" id="count"></div>
+<div class="tests"><table><thead><tr><th width="30"></th><th width="90">ID</th><th>Test (click to expand steps)</th><th width="110">Suite</th><th width="80">Time</th></tr></thead>
+<tbody><tr class='area' data-area='Other checks'><td colspan='5'><strong>Other checks</strong><span class='as'>7/11 passed · 4m 42s</span></td></tr><tr class='t skipped' data-status='skipped' data-search=' complete trip with no pick me rider ends the trip and returns to home other checks pickmetest pickme skipped' data-i='0'><td>⏭️</td><td class='id'></td><td class='title'>COMPLETE TRIP with no Pick Me rider ends the trip and returns to Home<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>2 ms</td></tr><tr class='d' data-for='0' hidden><td></td><td colspan='4'><em>No further detail.</em></td></tr><tr class='t skipped' data-status='skipped' data-search=' start trip with a shuttle opens the running trip and starts it on the server other checks pickmetest pickme skipped' data-i='1'><td>⏭️</td><td class='id'></td><td class='title'>START TRIP with a shuttle opens the running trip and starts it on the server<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>1 ms</td></tr><tr class='d' data-for='1' hidden><td></td><td colspan='4'><em>No further detail.</em></td></tr><tr class='t skipped' data-status='skipped' data-search=' start trip with no shuttle asks for one and starts nothing other checks pickmetest pickme skipped' data-i='2'><td>⏭️</td><td class='id'></td><td class='title'>START TRIP with no shuttle asks for one and starts nothing<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>4 ms</td></tr><tr class='d' data-for='2' hidden><td></td><td colspan='4'><em>No further detail.</em></td></tr><tr class='t skipped' data-status='skipped' data-search=' select shuttle on home lists the shuttles; the one chosen shows on home and is held on the server other checks pickmetest pickme skipped' data-i='3'><td>⏭️</td><td class='id'></td><td class='title'>Select Shuttle on Home lists the shuttles; the one chosen shows on Home and is held on the server<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>1 ms</td></tr><tr class='d' data-for='3' hidden><td></td><td colspan='4'><em>No further detail.</em></td></tr><tr class='t passed' data-status='passed' data-search='drv-001 a new request shows the banner, the card&#x27;s request box and the rider in the review sheet other checks pickmetest pickme passed' data-i='4'><td>✅</td><td class='id'>DRV-001</td><td class='title'>A new request shows the banner, the card&#x27;s request box and the rider in the review sheet<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>35.4 s</td></tr><tr class='d' data-for='4' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given the Pick Me driver is on Home with E Block Sector 55 Market listed<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When a rider asks to be picked up at Sector 57/58 Chowk<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the card shows &#x27;New On-Demand Request&#x27; and the banner names the route<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>And REVIEW lists the stop and the rider with phone, Call Now, REJECT and ASSIGN TO SELF<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>And only looking at it changes nothing: the request is still pending<span class='ms'>0 ms</span></li></ul></td></tr><tr class='t passed' data-status='passed' data-search='drv-002 reject offers the four reasons; a listed reason rejects the request and clears the card other checks pickmetest pickme passed' data-i='5'><td>✅</td><td class='id'>DRV-002</td><td class='title'>REJECT offers the four reasons; a listed reason rejects the request and clears the card<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>37.5 s</td></tr><tr class='d' data-for='5' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given a new request is on Home<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver taps REJECT<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then Select Reason lists the four reasons with DONE<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver picks &#x27;Shuttle is Full&#x27; and taps DONE<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the server shows the request rejected and the card&#x27;s request box goes away<span class='ms'>0 ms</span></li></ul></td></tr><tr class='t passed' data-status='passed' data-search='drv-003 reject with &#x27;other&#x27; and a typed reason rejects the request other checks pickmetest pickme passed' data-i='6'><td>✅</td><td class='id'>DRV-003</td><td class='title'>REJECT with &#x27;Other&#x27; and a typed reason rejects the request<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>37.0 s</td></tr><tr class='d' data-for='6' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given a new request is on Home<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver rejects it with &#x27;Other&#x27; and types a reason<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the server shows the request rejected<span class='ms'>0 ms</span></li></ul></td></tr><tr class='t passed' data-status='passed' data-search='drv-004 assign to self then cancel leaves the request pending and the buttons as they were other checks pickmetest pickme passed' data-i='7'><td>✅</td><td class='id'>DRV-004</td><td class='title'>ASSIGN TO SELF then CANCEL leaves the request pending and the buttons as they were<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>38.5 s</td></tr><tr class='d' data-for='7' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given a new request is open in the review sheet<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver taps ASSIGN TO SELF<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the row says ASSIGNED TO YOU and CONFIRM appears, but nothing is sent yet<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver taps CANCEL<span class='ms'>1 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the sheet closes, the card still shows the request as new and the request is still pending<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>And REVIEW offers ASSIGN TO SELF again<span class='ms'>0 ms</span></li></ul></td></tr><tr class='t passed' data-status='passed' data-search='drv-005 assign to self and confirm accepts the request; the card and sheet show it as accepted other checks pickmetest pickme passed' data-i='8'><td>✅</td><td class='id'>DRV-005</td><td class='title'>ASSIGN TO SELF and CONFIRM accepts the request; the card and sheet show it as accepted<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>58.0 s</td></tr><tr class='d' data-for='8' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given a new request is open in the review sheet<span class='ms'>1 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver taps ASSIGN TO SELF, then CONFIRM<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the server shows the request accepted, waiting for pickup<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>And the card says &#x27;On-Demand Request Accepted&#x27;, and REVIEW offers Move Request to Queue<span class='ms'>0 ms</span></li></ul></td></tr><tr class='t passed' data-status='passed' data-search='drv-006 move request to queue with a reason puts an accepted request back to pending other checks pickmetest pickme passed' data-i='9'><td>✅</td><td class='id'>DRV-006</td><td class='title'>Move Request to Queue with a reason puts an accepted request back to pending<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>43.5 s</td></tr><tr class='d' data-for='9' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given the driver has accepted a request<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the driver taps Move Request to Queue, picks &#x27;Shuttle is Full&#x27; and taps DONE<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the app says &#x27;Request Moved Successfully.&#x27; and the request is pending again<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>And the sheet, still open, offers REJECT / ASSIGN TO SELF; closed, the card shows the request as new<span class='ms'>0 ms</span></li></ul></td></tr><tr class='t passed' data-status='passed' data-search='drv-007 when the rider cancels, the request leaves the driver&#x27;s home other checks pickmetest pickme passed' data-i='10'><td>✅</td><td class='id'>DRV-007</td><td class='title'>When the rider cancels, the request leaves the driver&#x27;s Home<div class='tags'><span class='tag'>pickme</span></div></td><td>pickMeTest</td><td>32.0 s</td></tr><tr class='d' data-for='10' hidden><td></td><td colspan='4'><ul class='steps'><li class='ok'><span class='ico'>✓</span>Given a new request is on Home<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>When the rider cancels it<span class='ms'>0 ms</span></li><li class='ok'><span class='ico'>✓</span>Then the card&#x27;s request box goes away<span class='ms'>0 ms</span></li></ul></td></tr></tbody></table></div>
+<div class="foot">TMS Driver app E2E · Appium + UiAutomator2 · JUnit 5</div>
+<script>
+(function(){
+ var f='all',q='',rows=[].slice.call(document.querySelectorAll('tr.t')),areas=[].slice.call(document.querySelectorAll('tr.area'));
+ function apply(){
+  var shown=0,seen={};
+  rows.forEach(function(r){
+   var ok=(f==='all'||r.dataset.status===f||(f==='retried'&&r.dataset.search.indexOf(' retried')>-1))&&(!q||r.dataset.search.indexOf(q)>-1);
+   r.hidden=!ok; var d=document.querySelector('tr.d[data-for="'+r.dataset.i+'"]');
+   if(!ok&&d)d.hidden=true; if(ok){shown++;}
+  });
+  areas.forEach(function(a){var n=a.nextElementSibling,any=false;
+   while(n&&!n.classList.contains('area')){if(n.classList.contains('t')&&!n.hidden)any=true;n=n.nextElementSibling;}
+   a.hidden=!any;});
+  document.getElementById('count').textContent='Showing '+shown+' of '+rows.length+' tests';
+  [].forEach.call(document.querySelectorAll('.chip,.card[data-f]'),function(e){
+   e.classList.toggle('active',e.dataset.f===f&&!e.classList.contains('r')&&!e.classList.contains('d'));});
+ }
+ [].forEach.call(document.querySelectorAll('.chip,.card[data-f]'),function(e){
+  e.addEventListener('click',function(){f=e.dataset.f;apply();});});
+ document.getElementById('q').addEventListener('input',function(e){q=e.target.value.toLowerCase().trim();apply();});
+ rows.forEach(function(r){r.addEventListener('click',function(){
+  var d=document.querySelector('tr.d[data-for="'+r.dataset.i+'"]'); if(d)d.hidden=!d.hidden;});
+  if(r.dataset.status==='failed'){var d=document.querySelector('tr.d[data-for="'+r.dataset.i+'"]'); if(d)d.hidden=false;}});
+ apply();
+})();
+</script></body></html>

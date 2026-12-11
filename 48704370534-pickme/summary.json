@@ -1,0 +1,27 @@
+{
+  "verdict": "PASSED",
+  "total": 11,
+  "passed": 7,
+  "failed": 0,
+  "skipped": 4,
+  "pass_rate": 100,
+  "retried": 0,
+  "passed_on_retry": 0,
+  "duration_seconds": 281.8,
+  "meta": {
+    "App": "com.trackmyshuttle.driver.staging v2.0.7 (135)",
+    "Environment": "staging",
+    "Commit": "89ba258c",
+    "Branch": "main",
+    "Trigger": "schedule",
+    "Run": "https://github.com/Dhanbad94/tms-driverapp-e2e-tests/actions/runs/48704370534",
+    "Suite": "pickMeTest"
+  },
+  "suites": {
+    "pickMeTest": {
+      "total": 11,
+      "failed": 0
+    }
+  },
+  "failures": []
+}
