@@ -52,6 +52,7 @@ jobs:
     # permissions, so this job must grant it even though `publish` is off here.
     permissions:
       contents: write
+      actions: read # the queue job in _e2e.yml lists the test runs ahead
     uses: ./.github/workflows/_e2e.yml
     with:
       tasks: smokeTest

@@ -115,8 +115,8 @@ read from environment variables only (see `.env.example`); only staging / develo
   ("2 Stops"), `btn_go` ("START TRIP", upper case), `tv_org`, `tv_shuttle`.
 - CI: `_e2e.yml` passes the rider, dispatcher and second-driver settings. Ride tests run only when the GitHub environment
   of the server (`staging`, `pre_production`, `production`) or the repository holds them; load them with
-  `scripts/ci/set-env-secrets.sh <server> <env-file> [apk-url]`. Schedules (UTC 08:00): staging Tue and Thu, pre-production
-  Wed and production Fri (each off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
+  `scripts/ci/set-env-secrets.sh <server> <env-file> [apk-url]`. Schedules (UTC): staging Tue and Thu 06:37, pre-production
+  Wed 09:52 and production Fri 09:52 (the last two off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
   `true`).
 - A test that fails because the emulator broke is run once more (not the trip tests) and marked as retried. CI uploads the
   relevant device log lines as `device-health.log`.
@@ -187,11 +187,26 @@ To run on a physical device with a release-style build:
 | Workflow | When | What |
 |---|---|---|
 | `.github/workflows/ci.yml` | pull request / push to `main` | `./gradlew test` (no device), then `smokeTest` on an emulator |
-| `.github/workflows/driver-staging.yml` | Tue/Thu 08:00 UTC regression; manual | `smoke`, `auth`, `trip`, `regression` (= smoke + auth + trip, no SMS) or `sms` (needs `confirm_sms`) |
-| `.github/workflows/driver-pickme-staging.yml` | Tue/Thu 10:00 UTC; manual | `pickMeTest` (Fixed Route Pick Me, driver 3656), its own concurrency group |
-| `.github/workflows/_e2e.yml` | called by the workflows above | emulator + Appium + Gradle + dashboard + optional Pages and Slack |
+| `.github/workflows/driver-staging.yml` | Tue/Thu 06:37 UTC regression; manual | `smoke`, `auth`, `trip`, `regression` (= smoke + auth + trip, no SMS) or `sms` (needs `confirm_sms`) |
+| `.github/workflows/driver-pickme-staging.yml` | Tue/Thu 10:07 UTC; manual | `pickMeTest` (Fixed Route Pick Me, driver 3656), its own concurrency group |
+| `.github/workflows/_e2e.yml` | called by the workflows above | queue job, then emulator + Appium + Gradle + dashboard + optional Pages and Slack |
 
 Runs share one staging backend and one QA driver account, so they are serialized (`concurrency: driver-e2e-staging`).
+
+**No overlap with the operator and rider suites.** They share the test orgs, the AUTOFR Pick Me routes 2499/2500 and
+drivers 3656/3657, so since 2026-12-11 the three repos follow one timetable (UTC; IST = +5:30):
+
+| Suite | Slots |
+|---|---|
+| Driver app | staging Tue/Thu 06:37 · Pick Me staging Tue/Thu 10:07 · pre-production Wed 09:52 · production Fri 09:52 |
+| Operator (`ai-tms-playwright-e2e-tests`) | production daily 05:07 · staging smoke Mon–Fri 06:07 · preprod Mon–Fri 07:52 · regression Tue/Thu 08:37 · QA agent Mon/Wed/Fri 10:37 · Pick Me Tue/Thu 11:37 · Pick Me expiry Mon–Fri 16:10 · full suite Sat 06:07 |
+| Rider (`ai-tms-riderapp-playwright-e2e-tests`) | staging Mon/Wed/Fri 06:37 · preprod Mon/Wed/Fri 08:37 · production Mon/Wed/Fri 09:22 · QA agent Mon/Wed/Fri 11:07 · Wed regression: staging 11:37, preprod 12:52 |
+
+GitHub starts scheduled runs 5–17 h late on these repos, so the times alone don't prevent overlaps. The `queue` job in
+`_e2e.yml` (`.github/scripts/wait_for_env_turn.sh`, the same script in all three repos apart from each repo's own
+workflow names) waits, without holding an emulator, while any earlier unfinished test run exists in the three repos
+(ordered by start time, then run id). After 90 min it goes ahead with a warning. While the repos are public the job's own
+`GITHUB_TOKEN` can read the other repos' runs; once they are private it needs a token with **Actions: read** on all three.
 
 Repository **secrets**: `TMS_APK_URL` (staging APK download URL; or pass `apk_url` when dispatching),
 `TMS_APK_AUTH_HEADER` (optional, e.g. `Authorization: Bearer ...`), `TMS_DRIVER_PHONE`, `TMS_DRIVER_PASSCODE`,

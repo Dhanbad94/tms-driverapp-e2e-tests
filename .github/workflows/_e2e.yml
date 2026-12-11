@@ -48,7 +48,32 @@ permissions:
   contents: read
 
 jobs:
+  # One first-come-first-served queue for the driver app, operator and rider suites: they share the test orgs, the
+  # AUTOFR Pick Me routes and drivers, and GitHub starts scheduled runs hours late, so the cron timetable alone can't
+  # keep them apart. Waits (no emulator held) while any earlier unfinished test run exists in the three repos; gives
+  # up after 90 min with a warning. Same script as the other two repos (.github/scripts/wait_for_env_turn.sh).
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Wait for earlier test runs (driver app, operator, rider)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${{ inputs.env_name }}" in
+            pre_production) env=preproduction ;;
+            *) env="${{ inputs.env_name }}" ;;
+          esac
+          .github/scripts/wait_for_env_turn.sh "$env" 90
+
   e2e:
+    needs: queue
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
     environment: ${{ inputs.env_name }}

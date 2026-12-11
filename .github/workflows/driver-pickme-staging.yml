@@ -1,14 +1,14 @@
 # Scheduled and manual Pick Me runs against staging (Fixed Route Pick Me, driver side: pickMeTest).
-#   Tue and Thu 10:00 UTC. Chosen to stay clear of the other suites that use the shared Pick Me drivers (a driver login
-#   ends that driver's open trip): the operator suite's Pick Me run (Tue/Thu 11:30 UTC) and the QA agents
-#   (Mon/Wed/Fri ~09:30 UTC).
+#   Tue and Thu 10:07 UTC (15:37 IST), from the shared operator/rider/driver app timetable (operator repo PR #101), clear
+#   of the other suites that use the shared Pick Me drivers (a driver login ends that driver's open trip). GitHub
+#   starts scheduled runs late, so the queue job in _e2e.yml is what keeps them apart.
 # Needs the repository secrets TMS_PICKME_DRIVER_PHONE / TMS_PICKME_DRIVER_PASSCODE, and a driver app v2.0.7+ build from
 # TMS_PICKME_APK_URL (or TMS_APK_URL once that points at a Pick Me build, or the apk_url input).
 name: Driver App — Pick Me (Staging)
 
 on:
   schedule:
-    - cron: '0 10 * * 2,4'
+    - cron: '7 10 * * 2,4'
   workflow_dispatch:
     inputs:
       apk_url:
@@ -28,6 +28,7 @@ jobs:
   e2e:
     permissions:
       contents: write # lets the reusable workflow push the redacted dashboard to gh-pages
+      actions: read # its queue job lists the test runs ahead (wait_for_env_turn.sh)
     uses: ./.github/workflows/_e2e.yml
     with:
       publish: true
