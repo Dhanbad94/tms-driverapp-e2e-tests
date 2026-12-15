@@ -19,7 +19,8 @@ object DriverFactory {
             .setAppWaitDuration(config.launchTimeout)
             .setAutoGrantPermissions(config.autoGrantPermissions)
             .setNoReset(!config.resetApp)
-            .setNewCommandTimeout(Duration.ofSeconds(120))
+            // A route walk sends only emulator fixes for several minutes, so the session must survive that long without commands.
+            .setNewCommandTimeout(Duration.ofSeconds(900))
             .setDisableWindowAnimation(true)
 
         config.apkPath?.let { apk ->

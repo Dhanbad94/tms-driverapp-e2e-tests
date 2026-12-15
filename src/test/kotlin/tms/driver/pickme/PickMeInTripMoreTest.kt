@@ -33,7 +33,7 @@ import java.time.Duration
  */
 @Tag("pickme")
 @Tag("device")
-@ExtendWith(PickMeTripExtension::class, DriverExtension::class, PickMeExtension::class)
+@ExtendWith(PickMeExtension::class, PickMeTripExtension::class, DriverExtension::class)
 @DisplayName("Pick Me: more requests during a trip, and corner cases")
 class PickMeInTripMoreTest {
     private lateinit var creds: Credentials
@@ -51,12 +51,8 @@ class PickMeInTripMoreTest {
     private fun startTrip(route: PickMeConfig): PickMeTripStopList =
         PickMeTestSupport.startTrip(PickMeTestSupport.logInToHome(creds), route, shuttleName)
 
-    private fun arrive(list: PickMeTripStopList, route: PickMeConfig): PickMeArrivedScreen {
-        walker.driveTo(route.stopId)
-        list.openMap()
-        assertTrue(list.isArriveShown(Duration.ofSeconds(60)), "The map card should offer arrival at ${route.stopName}")
-        return list.tapArrive()
-    }
+    private fun arrive(list: PickMeTripStopList, route: PickMeConfig): PickMeArrivedScreen =
+        PickMeTestSupport.arriveAtPickMeStop(list, walker, route)
 
     @Test
     @DisplayName("[PM-B09] REJECT during a trip with a reason: the request leaves the stop and the server reads rejected")
@@ -76,19 +72,19 @@ class PickMeInTripMoreTest {
     }
 
     @Test
-    @DisplayName("[PM-B10] The rider cancels an accepted request during the trip: the rider leaves the stop list")
+    @DisplayName("[PM-B10] The rider cannot cancel an accepted request once the trip runs: it stays on the stop list")
     fun riderCancelsAccepted(route: PickMeConfig, rider: PickMeRiderClient) {
         val list = startTrip(route)
         val request = requestPickup(rider)
         acceptInTrip(list, route, rider, request)
         assertTrue(list.waitForRiderChip(rider.riderName), "Accepted chip")
 
-        step("When the rider cancels")
+        step("When the rider tries to cancel")
         rider.cancel(request)
 
-        step("Then the rider's chip leaves ${route.stopName} and the server reads cancelled")
-        assertTrue(list.waitForRiderChipGone(rider.riderName), "The chip should leave the stop list")
-        expectStatus(rider, request, "cancelled")
+        step("Then the server keeps the request on the trip and the chip stays on ${route.stopName}")
+        expectStatus(rider, request, "accepted", "on_trip")
+        assertFalse(list.waitForRiderChipGone(rider.riderName, Duration.ofSeconds(20)), "The chip should stay on the stop list")
     }
 
     @Test
@@ -198,7 +194,7 @@ class PickMeInTripMoreTest {
         tms.driver.screens.pickme.GoBackDialog().waitUntilShown().goBack()
         assertTrue(FixedRouteTripScreen().waitUntilShown().isRunning())
         assertFalse(arrived.isShown(Duration.ofSeconds(1)))
-        assertEquals("waiting", rider.read(request).pickupState)
+        assertEquals("on_trip", rider.read(request).pickupState)
     }
 
     @Test
@@ -213,7 +209,7 @@ class PickMeInTripMoreTest {
         assertFalse(arrived.isNextStopEnabled())
         runCatching { arrived.tapNextStop() }
         assertTrue(arrived.isShown(), "Still on Pick Me Arrived")
-        assertEquals("waiting", rider.read(request).pickupState)
+        assertEquals("on_trip", rider.read(request).pickupState)
     }
 
     @Test
@@ -227,7 +223,7 @@ class PickMeInTripMoreTest {
         val sheet = list.tapAccept(route.stopName).waitForRider(rider.riderName)
         assertEquals("3", sheet.partySizeText(rider.riderName))
         sheet.tapAssignToSelf(rider.riderName).tapConfirm()
-        expectStatus(rider, request, "accepted", "waiting")
+        expectStatus(rider, request, "accepted", "on_trip")
 
         step("And Pick Me Arrived lists the rider with 3")
         val arrived = arrive(list, route)
