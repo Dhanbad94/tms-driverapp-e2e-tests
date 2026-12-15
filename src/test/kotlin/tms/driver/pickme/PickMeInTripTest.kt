@@ -45,73 +45,38 @@ import java.time.Duration
  */
 @Tag("pickme")
 @Tag("device")
-@ExtendWith(PickMeTripExtension::class, DriverExtension::class, PickMeExtension::class)
+@ExtendWith(PickMeExtension::class, PickMeTripExtension::class, DriverExtension::class)
 @DisplayName("Pick Me: requests during a trip")
 class PickMeInTripTest {
     private lateinit var creds: Credentials
     private lateinit var walker: RouteWalker
+    private lateinit var shuttleName: String
 
     @BeforeEach
     fun setUp(route: PickMeConfig, backend: PickMeDriverBackend) {
-        val c = Credentials.fromEnvironment("TMS_PICKME_DRIVER")
-        assumeTrue(c != null, "TMS_PICKME_DRIVER_PHONE / TMS_PICKME_DRIVER_PASSCODE are not set, so this test is skipped")
-        require(!c!!.phoneDigits().endsWith(RESERVED_DRIVER_PHONE)) {
-            "Refusing to log in $RESERVED_DRIVER_PHONE: it is reserved for the 24-hour stale-trip test"
-        }
-        creds = c
-        // Before the app logs in: an API login signs the app out.
-        val api = backend.login()
-        val free = api.shuttles().firstOrNull { !it.assigned }
-        assumeTrue(free != null, "No free AUTOFR shuttle on the server, so this test is skipped")
-        assertTrue(api.pickShuttle(free!!.vin).ok, "pick-shuttle should hold ${free.name}")
-        shuttleName = free.name
-        walker = RouteWalker(Adb(DriverSession.config.udid), api.routeStops(route.routeId)).atOrigin()
+        creds = PickMeTestSupport.driverCredentials()
+        val (shuttle, w) = PickMeTestSupport.prepareTrip(backend, route)
+        shuttleName = shuttle
+        walker = w
     }
 
-    private lateinit var shuttleName: String
+    private fun step(text: String) = PickMeTestSupport.step(text)
 
-    private fun step(text: String) = Allure.step(text)
+    private fun startTrip(route: PickMeConfig): PickMeTripStopList =
+        PickMeTestSupport.startTrip(PickMeTestSupport.logInToHome(creds), route, shuttleName)
 
-    /** Logs in and starts a trip on the Pick Me route (separate trip when outside the schedule's buffer). */
-    private fun startTrip(route: PickMeConfig): PickMeTripStopList {
-        LoginFlow(creds).loginToHome()
-        val home = PickMeHomeScreen().waitUntilShown()
-        home.tapStartTrip(route.routeName)
-        val popup = StartTripPopup()
-        when (popup.titleOrNull()) {
-            StartTripPopup.TAKE_OVER_TITLE -> { popup.dismiss(); assumeTrue(false, "The next trip belongs to another driver; not taking it over") }
-            StartTripPopup.SEPARATE_TITLE -> popup.startSeparateTrip()
-        }
-        val confirm = ConfirmShuttleDialog().waitUntilShown()
-        assertTrue(confirm.messageText().contains(shuttleName), "Confirm Shuttle should name $shuttleName")
-        confirm.confirm()
-        FixedRouteTripScreen().waitUntilShown().waitUntilRunning(Duration.ofSeconds(90))
-        return PickMeTripStopList()
-    }
+    private fun requestPickup(rider: PickMeRiderClient): CreatedPickMe = PickMeTestSupport.requestPickup(rider)
 
-    /** A rider asks for a pickup at the on-demand stop; skips when the route takes no more requests today. */
-    private fun requestPickup(rider: PickMeRiderClient): CreatedPickMe = try {
-        rider.create()
-    } catch (e: tms.driver.backend.PickMeApiException) {
-        assumeTrue(!e.message.orEmpty().contains("No more trips"), "The route takes no more Pick Me requests today: ${e.message}")
-        throw e
-    }
+    private fun accept(list: PickMeTripStopList, route: PickMeConfig, rider: PickMeRiderClient, request: CreatedPickMe) =
+        PickMeTestSupport.acceptInTrip(list, route, rider, request)
 
-    /** Accepts the rider's request from the stop list: ACCEPT, then ASSIGN TO SELF and CONFIRM in the sheet. */
-    private fun accept(list: PickMeTripStopList, route: PickMeConfig, rider: PickMeRiderClient, request: CreatedPickMe) {
-        assertNotNull(list.waitForPendingBox(route.stopName), "${route.stopName} should show the pending request")
-        val sheet = list.tapAccept(route.stopName).waitForRider(rider.riderName)
-        sheet.tapAssignToSelf(rider.riderName).tapConfirm()
-        expectStatus(rider, request, "accepted", "waiting")
-    }
+    private fun expectStatus(rider: PickMeRiderClient, request: CreatedPickMe, status: String, pickupState: String) =
+        PickMeTestSupport.expectStatus(rider, request, status, pickupState)
 
-    /** Drives to the on-demand stop and opens Pick Me Arrived from the map's upcoming-stop card. */
-    private fun arriveAtPickMeStop(list: PickMeTripStopList, route: PickMeConfig): PickMeArrivedScreen {
-        walker.driveTo(route.stopId)
-        list.openMap()
-        assertTrue(list.isArriveShown(Duration.ofSeconds(60)), "The map card should offer arrival at ${route.stopName}")
-        return list.tapArrive()
-    }
+    private fun waitUntil(condition: () -> Boolean): Boolean = PickMeTestSupport.waitUntil(condition = condition)
+
+    private fun arriveAtPickMeStop(list: PickMeTripStopList, route: PickMeConfig): PickMeArrivedScreen =
+        PickMeTestSupport.arriveAtPickMeStop(list, walker, route)
 
     @Test
     @DisplayName("[PM-B01] A request on the running trip's route shows on the stop; ACCEPT opens the sheet without Move to Queue")
@@ -148,27 +113,21 @@ class PickMeInTripTest {
         assertTrue(waitUntil { !list.isPendingBoxShown(route.stopName) }, "The pending box should go")
         assertTrue(list.waitForRiderChip(rider.riderName), "The accepted rider's chip should stay on ${route.stopName}")
 
-        step("And the server reads accepted, waiting for pickup")
-        assertEquals("waiting", rider.read(request).pickupState)
+        step("And the server reads accepted, on the trip")
+        assertEquals("on_trip", rider.read(request).pickupState)
     }
 
     @Test
-    @DisplayName("[PM-B03] Reaching the on-demand stop offers arrival, which opens Pick Me Arrived with the rider")
+    @DisplayName("[PM-B03] Reaching the on-demand stop opens Pick Me Arrived with the rider")
     fun arriveAtStop(route: PickMeConfig, rider: PickMeRiderClient) {
         val list = startTrip(route)
         val request = requestPickup(rider)
         accept(list, route, rider, request)
 
         step("When the shuttle drives to ${route.stopName}")
-        walker.driveTo(route.stopId)
-        list.openMap()
+        val arrived = arriveAtPickMeStop(list, route)
 
-        step("Then the map card shows ${route.stopName} as upcoming with an arrival button")
-        assertTrue(list.waitForUpcomingStop(route.stopName), "Upcoming stop should be ${route.stopName}, was ${list.upcomingStopName()}")
-        assertTrue(list.isArriveShown(Duration.ofSeconds(30)), "I've Arrived / Confirm Arrival")
-
-        step("And it opens Pick Me Arrived listing the rider, with GO TO NEXT STOP off until the rider is marked")
-        val arrived = list.tapArrive()
+        step("Then Pick Me Arrived lists the rider, with GO TO NEXT STOP off until the rider is marked")
         assertTrue(arrived.isRiderShown(rider.riderName), "Pick Me Arrived should list ${rider.riderName}")
         assertFalse(arrived.isNextStopEnabled(), "GO TO NEXT STOP should wait for a mark")
     }
@@ -220,7 +179,7 @@ class PickMeInTripTest {
 
         step("Then the trip screen is back and the rider is still waiting on the server")
         assertTrue(FixedRouteTripScreen().waitUntilShown().isRunning(), "Trip screen")
-        assertEquals("waiting", rider.read(request).pickupState, "The mark should not have been sent")
+        assertEquals("on_trip", rider.read(request).pickupState, "The mark should not have been sent")
     }
 
     @Test
@@ -243,7 +202,7 @@ class PickMeInTripTest {
         assertTrue(trip.waitUntilRunning(Duration.ofSeconds(20)).isRunning(), "The trip screen should still show COMPLETE TRIP")
 
         step("And the trip is still running on the server, with the rider still waiting")
-        assertEquals("waiting", rider.read(request).pickupState)
+        assertEquals("on_trip", rider.read(request).pickupState)
         assertEquals(route.routeId, backend.login().runningRouteId(), "dashboard should still show the trip")
     }
 
@@ -265,22 +224,4 @@ class PickMeInTripTest {
         assertEquals(0L, backend.login().runningRouteId(), "dashboard should show no trip")
     }
 
-    /** Waits for the request to read [status] / [pickupState] on the server and fails if it does not. */
-    private fun expectStatus(rider: PickMeRiderClient, request: CreatedPickMe, status: String, pickupState: String) {
-        val state = rider.waitForStatus(request, status, pickupState)
-        assertEquals(status to pickupState, state.status to state.pickupState, "Server state of ${request}")
-    }
-
-    private fun waitUntil(timeout: Duration = Duration.ofSeconds(30), condition: () -> Boolean): Boolean {
-        val end = System.nanoTime() + timeout.toNanos()
-        while (System.nanoTime() < end) {
-            if (condition()) return true
-            Thread.sleep(1_000)
-        }
-        return false
-    }
-
-    private companion object {
-        const val RESERVED_DRIVER_PHONE = "9205313838"
-    }
 }

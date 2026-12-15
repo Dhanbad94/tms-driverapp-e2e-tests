@@ -60,6 +60,25 @@ class PickMeTripStopList : BaseScreen() {
         return PickMeReviewSheet()
     }
 
+    /**
+     * The Pick Me banner on the trip screen (PickMeRequestBanner.kt): "You have On-Demand Request at <route>" with the stop
+     * name below, VIEW (opens the review sheet) and Close. Shown for requests on the trip's own route.
+     */
+    fun bannerText(timeout: Duration = Duration.ofSeconds(45)): String? {
+        val banner = PickMeLocators.textStarting("You have On-Demand Request at")
+        return if (waits.appears(banner, timeout)) textOf(banner) else null
+    }
+
+    /** VIEW on the banner: opens the review sheet. */
+    fun tapBannerView(): PickMeReviewSheet {
+        tap(text("VIEW"))
+        return PickMeReviewSheet()
+    }
+
+    /** True when the stop list (or map card) lists [riderName] anywhere, pending or accepted. */
+    fun waitForRiderChipGone(riderName: String, timeout: Duration = Duration.ofSeconds(45)): Boolean =
+        runCatching { waits.gone(text(riderName), timeout) }.getOrDefault(false)
+
     /** True when a rider chip with [riderName] is on screen (list or map card). */
     fun isRiderChipShown(riderName: String, timeout: Duration = Duration.ofSeconds(1)): Boolean = waits.appears(text(riderName), timeout)
 
@@ -154,3 +173,53 @@ class GoBackDialog : BaseScreen() {
         waits.gone(title, Duration.ofSeconds(10))
     }
 }
+
+/**
+ * The rider count screen (ridership ON, app 2.0.8): "Arrived At <stop>", a count of riders boarded at the stop with a 1-9
+ * keypad, CUSTOM, RESET (and UNDO once a count is set), NO PICKUP, BACK and GO TO NEXT STOP (COMPLETE TRIP at the origin
+ * after the last stop). The app opens it by itself when the shuttle is at the upcoming stop.
+ */
+class RidershipCountScreen : BaseScreen() {
+    init { PickMeLocators.useXPath1(driver) }
+
+    private val arrivedAt: By = text("Arrived At")
+    private val next: By = By.xpath("//*[@text='GO TO NEXT STOP' or @text='COMPLETE TRIP' or @text='Complete Trip']")
+
+    fun isShown(timeout: Duration = Duration.ofSeconds(2)): Boolean = waits.appears(arrivedAt, timeout)
+
+    fun waitUntilShown(timeout: Duration = Duration.ofSeconds(60)): RidershipCountScreen {
+        waits.visible(arrivedAt, timeout)
+        return this
+    }
+
+    /** The stop named under "Arrived At". */
+    fun stopName(): String? = driver.findElements(By.xpath("//*[@text='Arrived At']/following::*[@text!=''][1]")).firstOrNull()?.text
+
+    /** The count shown under the "Pick Count" label. */
+    fun count(): String? = driver.findElements(By.xpath("//*[@content-desc='Pick Count']/following::*[@text!=''][1]")).firstOrNull()?.text
+
+    fun tapDigit(n: Int): RidershipCountScreen { tap(text(n.toString())); return this }
+    fun isUndoShown(): Boolean = waits.isVisibleNow(text("UNDO"))
+    fun tapUndo(): RidershipCountScreen { tap(text("UNDO")); return this }
+    fun tapReset(): RidershipCountScreen { tap(text("RESET")); return this }
+    fun isNoPickupShown(): Boolean = waits.isVisibleNow(text("NO PICKUP"))
+    fun isCustomShown(): Boolean = waits.isVisibleNow(text("CUSTOM"))
+
+    /** The label of the bottom right button: GO TO NEXT STOP, or COMPLETE TRIP at the end of the loop. */
+    fun nextLabel(): String? = driver.findElements(next).firstOrNull()?.text
+
+    fun tapNext() {
+        tap(next)
+        waits.gone(arrivedAt, Duration.ofSeconds(60))
+    }
+
+    /** Taps the bottom right button without waiting for the screen to go: "Trip completed" can show over it for 8 s. */
+    fun tapNextAndReturn() = tap(next)
+
+    /** BACK: asks "Go back?" like Pick Me Arrived. */
+    fun tapBack(): GoBackDialog {
+        tap(text("BACK"))
+        return GoBackDialog().waitUntilShown()
+    }
+}
+

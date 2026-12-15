@@ -50,14 +50,14 @@ class PickMeDriverConfig(
          * TMS_PICKME_DRIVER_API_URL (staging default [STAGING_URL]), the gateway's TMS_PICKME_DRIVER_GATEWAY_USER / _PASS, and
          * the Pick Me driver's TMS_PICKME_DRIVER_PHONE / _PASSCODE. Null when any of them is missing, so callers can skip.
          */
-        fun fromEnvironment(envName: String): PickMeDriverConfig? {
+        fun fromEnvironment(envName: String, driverPrefix: String = "TMS_PICKME_DRIVER"): PickMeDriverConfig? {
             fun env(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
             val url = env("TMS_PICKME_DRIVER_API_URL") ?: STAGING_URL.takeIf { envName == "staging" } ?: return null
             return PickMeDriverConfig(
                 baseUrl = url,
                 gatewayUser = env("TMS_PICKME_DRIVER_GATEWAY_USER") ?: return null,
                 gatewayPass = env("TMS_PICKME_DRIVER_GATEWAY_PASS") ?: return null,
-                driver = Credentials.fromEnvironment("TMS_PICKME_DRIVER") ?: return null,
+                driver = Credentials.fromEnvironment(driverPrefix) ?: return null,
             )
         }
     }
@@ -161,6 +161,31 @@ class PickMeDriverClient private constructor(
         return (d["route_id"] as? Number)?.toLong() ?: 0L
     }
 
+    /** Whether the organisation counts riders at stops (`dashboard` `ridership_count`); true on the "Arrived At" count screens. */
+    fun ridershipOn(): Boolean = call("GET", "dashboard").response["ridership_count"] == true
+
+    /** The route's next scheduled trip (`route-list` `next_trip`), or null when it has none today. */
+    fun nextTrip(routeId: Long): ScheduledTrip? {
+        // route-list's response is a list, which call() does not keep
+        val raw = send(http, config.baseUrl, "GET", "route-list", null, "Bearer $token", Duration.ofSeconds(30))
+        return (raw["response"] as? List<*>).orEmpty().firstRoute(routeId)
+    }
+
+    private fun List<*>.firstRoute(routeId: Long): ScheduledTrip? {
+        val route = mapNotNull { it as? Map<*, *> }.firstOrNull { ((it["id"] ?: it["route_id"]) as? Number)?.toLong() == routeId } ?: return null
+        if (route["has_next_trip"] == false) return null
+        return (route["next_trip"] as? Map<*, *>)?.let { ScheduledTrip.from(it) }
+    }
+
+    /** Today's trips of the route (`route-trips/<route>`). */
+    fun routeTrips(routeId: Long): RouteTrips {
+        val r = call("GET", "route-trips/$routeId").response
+        return RouteTrips(
+            serviceDate = r["service_date"]?.toString(),
+            trips = (r["trips"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let { m -> ScheduledTrip.from(m) } },
+        )
+    }
+
     /** The route's stops in run order with coordinates (`new-route-details` `stop_list`). */
     fun routeStops(routeId: Long): List<RouteStop> =
         (call("POST", "new-route-details", mapOf("route_id" to routeId)).response["stop_list"] as? List<*>).orEmpty().mapNotNull { row ->
@@ -172,10 +197,34 @@ class PickMeDriverClient private constructor(
                 longitude = m["longitude"]?.toString()?.toDoubleOrNull() ?: return@mapNotNull null,
                 isOrigin = m["is_origin"] == true,
                 isOnDemand = m["is_on_demand"] == true,
+                polylinePosition = (m["polyline_position"] as? Number)?.toInt() ?: 0,
             )
         }
 
+    /** The route's geofence polygon as (latitude, longitude) points (`route_details.route_geofence`). */
+    fun routeGeofence(routeId: Long): List<Pair<Double, Double>> {
+        val details = call("POST", "new-route-details", mapOf("route_id" to routeId)).response["route_details"] as? Map<*, *>
+        val raw = details?.get("route_geofence") // a JSON text: [{"lat":..,"lng":..},..]
+        if (raw is List<*>) return raw.mapNotNull { row -> (row as? Map<*, *>)?.let { m -> ((m["lat"] as? Number)?.toDouble() ?: return@mapNotNull null) to ((m["lng"] as? Number)?.toDouble() ?: return@mapNotNull null) } }
+        return Regex("\"lat\"\\s*:\\s*(-?[0-9.]+)\\s*,\\s*\"lng\"\\s*:\\s*(-?[0-9.]+)").findAll(raw?.toString().orEmpty()).map { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }.toList()
+    }
+
+    /** The route's drawn line, as (latitude, longitude) points (`route_details.route_polyline`, "lat,lng*lat,lng*..."). */
+    fun routePath(routeId: Long): List<Pair<Double, Double>> {
+        val details = call("POST", "new-route-details", mapOf("route_id" to routeId)).response["route_details"] as? Map<*, *>
+        return details?.get("route_polyline")?.toString().orEmpty().split("*").mapNotNull { point ->
+            val (lat, lng) = point.split(",").takeIf { it.size == 2 } ?: return@mapNotNull null
+            (lat.toDoubleOrNull() ?: return@mapNotNull null) to (lng.toDoubleOrNull() ?: return@mapNotNull null)
+        }
+    }
+
     fun pickShuttle(vin: String): DriverAnswer = call("POST", "pick-shuttle", mapOf("shuttle_update" to vin, "previous_driver" to 0))
+
+    /** `pick-me-action`: 1 accept, 2 reject, 3 back to the queue; a reason for 2 and 3. */
+    fun pickMeAction(requestId: String, action: Int, reason: String? = null): DriverAnswer =
+        call("POST", "pick-me-action", buildMap {
+            put("request_id", requestId); put("action", action); if (reason != null) put("reason", reason)
+        })
 
     fun endTrip(routeId: Long): DriverAnswer = call("POST", "end-trip", mapOf("route_id" to routeId))
 
@@ -222,4 +271,6 @@ data class RouteStop(
     val longitude: Double,
     val isOrigin: Boolean,
     val isOnDemand: Boolean,
+    /** Index of the stop on the route line; 0 for on-demand stops, which are off it. */
+    val polylinePosition: Int = 0,
 )

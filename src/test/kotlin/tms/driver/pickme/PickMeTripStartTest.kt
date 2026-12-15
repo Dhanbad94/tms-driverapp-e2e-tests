@@ -42,7 +42,7 @@ import java.time.Duration
  */
 @Tag("pickme")
 @Tag("device")
-@ExtendWith(PickMeTripExtension::class, DriverExtension::class, PickMeExtension::class)
+@ExtendWith(PickMeExtension::class, PickMeTripExtension::class, DriverExtension::class)
 @DisplayName("Pick Me: Fixed Route shuttle and trip start")
 class PickMeTripStartTest {
     private lateinit var creds: Credentials
