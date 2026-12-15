@@ -13,10 +13,11 @@ import tms.driver.core.config.EnvConfig
 /**
  * Keeps the Pick Me driver's trip state clean around tests that start trips or pick shuttles:
  *
- *  - before the test (and before the app session starts, so list this extension FIRST in @ExtendWith): logs the driver in
+ *  - before the test (and before the app session starts, so list this extension before DriverExtension in @ExtendWith): logs the driver in
  *    through the driver API, ends any open trip and releases any held shuttle, so every test starts with no trip and no
  *    shuttle;
- *  - after the test (after the app session has ended, since it is listed first): the same again.
+ *  - after the test (after the app session has ended): the same again. PickMeExtension is listed before this one, so riders cancel only
+ *    after the trip has ended: the server refuses a rider's cancel while the trip is running.
  *
  * Logging the driver in through the API signs the app out, so a test must not call [PickMeDriverBackend.login] while it
  * still needs the app: do the server-side checks at the end of the test.
@@ -34,7 +35,15 @@ class PickMeTripExtension : BeforeEachCallback, AfterEachCallback, ParameterReso
 
     override fun afterEach(context: ExtensionContext) {
         val config = PickMeDriverConfig.fromEnvironment(EnvConfig.resolveEnvName()) ?: return
-        reset(PickMeDriverBackend(config), "after")
+        val backend = PickMeDriverBackend(config)
+        runCatching { reset(backend, "after") }.onFailure { first ->
+            // An accepted request that never went on a trip keeps the shuttle held until its rider cancels, which
+            // PickMeExtension does after this callback. The store closes once every callback has run, so try again then.
+            log.info("Pick Me trip reset (after) to be repeated once the riders have cancelled: {}", first.message)
+            context.getStore(ExtensionContext.Namespace.create(PickMeTripExtension::class.java)).put(
+                "release", ExtensionContext.Store.CloseableResource { reset(backend, "after riders") },
+            )
+        }
     }
 
     override fun supportsParameter(p: ParameterContext, e: ExtensionContext) = p.parameter.type == PickMeDriverBackend::class.java

@@ -44,6 +44,41 @@ class PickMeReasonSheet : BaseScreen() {
 
     fun isDoneShown(): Boolean = waits.isVisibleNow(done)
 
+    /** DONE is off until a reason is chosen; with "Other" until the text has something besides spaces. */
+    fun isDoneEnabled(): Boolean {
+        val el = driver.findElements(done).firstOrNull() ?: return false
+        if (el.getAttribute("enabled") == "false") return false
+        // Compose puts enabled on the clickable button node that holds the label
+        return driver.findElements(By.xpath("//*[@text='DONE']/ancestor::*[@clickable='true' or @enabled='false'][1]"))
+            .firstOrNull()?.getAttribute("enabled") != "false"
+    }
+
+    /** Picks "Other" without typing, which shows the Enter Reason box. */
+    fun chooseOtherWithoutText(): PickMeReasonSheet {
+        tap(text(OTHER))
+        waits.visible(enterReasonTitle)
+        return this
+    }
+
+    /** Replaces the Enter Reason text with [reason] and hides the keyboard. */
+    fun typeReason(reason: String): PickMeReasonSheet {
+        val box = waits.visible(reasonBox)
+        box.clear()
+        if (reason.isNotEmpty()) box.sendKeys(reason)
+        runCatching { driver.hideKeyboard() }
+        return this
+    }
+
+    fun isShown(timeout: Duration = Duration.ofSeconds(1)): Boolean =
+        waits.appears(By.xpath("//*[@text='Select Reason' or @text='Enter Reason']"), timeout)
+
+    /** Waits until the sheet closes on its own (e.g. the request it was for went away); true if it did. */
+    fun waitUntilClosed(timeout: Duration = Duration.ofSeconds(20)): Boolean =
+        runCatching { waits.gone(By.xpath("//*[@text='Select Reason' or @text='Enter Reason']"), timeout) }.getOrDefault(false)
+
+    /** Taps DONE without waiting for the sheet to close (for a send expected to fail). */
+    fun tapDoneOnly() = tap(done)
+
     /** DONE: sends the reject (or the move to the queue). Waits for the sheet to close. */
     fun tapDone() {
         tap(done)
