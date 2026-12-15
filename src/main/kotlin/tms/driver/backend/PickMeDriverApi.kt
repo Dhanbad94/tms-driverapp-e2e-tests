@@ -161,6 +161,9 @@ class PickMeDriverClient private constructor(
         return (d["route_id"] as? Number)?.toLong() ?: 0L
     }
 
+    /** Whether the organisation counts riders at stops (`dashboard` `ridership_count`); true on the "Arrived At" count screens. */
+    fun ridershipOn(): Boolean = call("GET", "dashboard").response["ridership_count"] == true
+
     /** The route's next scheduled trip (`route-list` `next_trip`), or null when it has none today. */
     fun nextTrip(routeId: Long): ScheduledTrip? {
         // route-list's response is a list, which call() does not keep
@@ -194,8 +197,26 @@ class PickMeDriverClient private constructor(
                 longitude = m["longitude"]?.toString()?.toDoubleOrNull() ?: return@mapNotNull null,
                 isOrigin = m["is_origin"] == true,
                 isOnDemand = m["is_on_demand"] == true,
+                polylinePosition = (m["polyline_position"] as? Number)?.toInt() ?: 0,
             )
         }
+
+    /** The route's geofence polygon as (latitude, longitude) points (`route_details.route_geofence`). */
+    fun routeGeofence(routeId: Long): List<Pair<Double, Double>> {
+        val details = call("POST", "new-route-details", mapOf("route_id" to routeId)).response["route_details"] as? Map<*, *>
+        val raw = details?.get("route_geofence") // a JSON text: [{"lat":..,"lng":..},..]
+        if (raw is List<*>) return raw.mapNotNull { row -> (row as? Map<*, *>)?.let { m -> ((m["lat"] as? Number)?.toDouble() ?: return@mapNotNull null) to ((m["lng"] as? Number)?.toDouble() ?: return@mapNotNull null) } }
+        return Regex("\"lat\"\\s*:\\s*(-?[0-9.]+)\\s*,\\s*\"lng\"\\s*:\\s*(-?[0-9.]+)").findAll(raw?.toString().orEmpty()).map { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }.toList()
+    }
+
+    /** The route's drawn line, as (latitude, longitude) points (`route_details.route_polyline`, "lat,lng*lat,lng*..."). */
+    fun routePath(routeId: Long): List<Pair<Double, Double>> {
+        val details = call("POST", "new-route-details", mapOf("route_id" to routeId)).response["route_details"] as? Map<*, *>
+        return details?.get("route_polyline")?.toString().orEmpty().split("*").mapNotNull { point ->
+            val (lat, lng) = point.split(",").takeIf { it.size == 2 } ?: return@mapNotNull null
+            (lat.toDoubleOrNull() ?: return@mapNotNull null) to (lng.toDoubleOrNull() ?: return@mapNotNull null)
+        }
+    }
 
     fun pickShuttle(vin: String): DriverAnswer = call("POST", "pick-shuttle", mapOf("shuttle_update" to vin, "previous_driver" to 0))
 
@@ -250,4 +271,6 @@ data class RouteStop(
     val longitude: Double,
     val isOrigin: Boolean,
     val isOnDemand: Boolean,
+    /** Index of the stop on the route line; 0 for on-demand stops, which are off it. */
+    val polylinePosition: Int = 0,
 )

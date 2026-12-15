@@ -42,7 +42,7 @@ import java.time.ZoneId
  */
 @Tag("pickme")
 @Tag("device")
-@ExtendWith(PickMeTripExtension::class, DriverExtension::class, PickMeExtension::class)
+@ExtendWith(PickMeExtension::class, PickMeTripExtension::class, DriverExtension::class)
 @DisplayName("Pick Me: route schedule, chips and start-trip popups")
 class PickMeScheduleTest {
     private lateinit var creds: Credentials

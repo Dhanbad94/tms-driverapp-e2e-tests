@@ -197,3 +197,15 @@ class PickMeTripListScreen : BaseScreen() {
 
     fun back() = driver.navigate().back()
 }
+
+/** "Trip completed. Great Job!" (FRTripCompletedDialog, app 2.0.8): "Back To Home" fills over 8 s, then it leaves by itself. */
+class TripCompletedPopup : BaseScreen() {
+    init { PickMeLocators.useXPath1(driver) }
+
+    private val title: By = text("Trip completed. Great Job!")
+    private val backToHome: By = PickMeLocators.textStartingIgnoreCase("back to home")
+
+    fun appears(timeout: Duration): Boolean = waits.appears(title, timeout)
+    fun tapBackToHome() = tap(backToHome)
+    fun waitUntilGone(timeout: Duration = Duration.ofSeconds(15)) = waits.gone(title, timeout)
+}

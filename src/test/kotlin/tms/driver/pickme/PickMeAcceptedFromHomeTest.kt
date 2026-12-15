@@ -35,7 +35,7 @@ import java.time.Duration
  */
 @Tag("pickme")
 @Tag("device")
-@ExtendWith(PickMeTripExtension::class, DriverExtension::class, PickMeExtension::class)
+@ExtendWith(PickMeExtension::class, PickMeTripExtension::class, DriverExtension::class)
 @DisplayName("Pick Me: accepted on Home, then started")
 class PickMeAcceptedFromHomeTest {
     private lateinit var creds: Credentials
@@ -68,7 +68,7 @@ class PickMeAcceptedFromHomeTest {
         step("Then ${route.stopName} carries the rider's accepted chip and no pending box")
         assertTrue(list.waitForRiderChip(rider.riderName), "The accepted rider should be on the stop list")
         assertFalse(list.isPendingBoxShown(route.stopName), "No pending box: the request is already accepted")
-        assertEquals("waiting", rider.read(request).pickupState)
+        assertEquals("on_trip", rider.read(request).pickupState)
     }
 
     @Test

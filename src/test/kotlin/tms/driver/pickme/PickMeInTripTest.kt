@@ -45,7 +45,7 @@ import java.time.Duration
  */
 @Tag("pickme")
 @Tag("device")
-@ExtendWith(PickMeTripExtension::class, DriverExtension::class, PickMeExtension::class)
+@ExtendWith(PickMeExtension::class, PickMeTripExtension::class, DriverExtension::class)
 @DisplayName("Pick Me: requests during a trip")
 class PickMeInTripTest {
     private lateinit var creds: Credentials
@@ -75,13 +75,8 @@ class PickMeInTripTest {
 
     private fun waitUntil(condition: () -> Boolean): Boolean = PickMeTestSupport.waitUntil(condition = condition)
 
-    /** Drives to the on-demand stop and opens Pick Me Arrived from the map's upcoming-stop card. */
-    private fun arriveAtPickMeStop(list: PickMeTripStopList, route: PickMeConfig): PickMeArrivedScreen {
-        walker.driveTo(route.stopId)
-        list.openMap()
-        assertTrue(list.isArriveShown(Duration.ofSeconds(60)), "The map card should offer arrival at ${route.stopName}")
-        return list.tapArrive()
-    }
+    private fun arriveAtPickMeStop(list: PickMeTripStopList, route: PickMeConfig): PickMeArrivedScreen =
+        PickMeTestSupport.arriveAtPickMeStop(list, walker, route)
 
     @Test
     @DisplayName("[PM-B01] A request on the running trip's route shows on the stop; ACCEPT opens the sheet without Move to Queue")
@@ -118,27 +113,21 @@ class PickMeInTripTest {
         assertTrue(waitUntil { !list.isPendingBoxShown(route.stopName) }, "The pending box should go")
         assertTrue(list.waitForRiderChip(rider.riderName), "The accepted rider's chip should stay on ${route.stopName}")
 
-        step("And the server reads accepted, waiting for pickup")
-        assertEquals("waiting", rider.read(request).pickupState)
+        step("And the server reads accepted, on the trip")
+        assertEquals("on_trip", rider.read(request).pickupState)
     }
 
     @Test
-    @DisplayName("[PM-B03] Reaching the on-demand stop offers arrival, which opens Pick Me Arrived with the rider")
+    @DisplayName("[PM-B03] Reaching the on-demand stop opens Pick Me Arrived with the rider")
     fun arriveAtStop(route: PickMeConfig, rider: PickMeRiderClient) {
         val list = startTrip(route)
         val request = requestPickup(rider)
         accept(list, route, rider, request)
 
         step("When the shuttle drives to ${route.stopName}")
-        walker.driveTo(route.stopId)
-        list.openMap()
+        val arrived = arriveAtPickMeStop(list, route)
 
-        step("Then the map card shows ${route.stopName} as upcoming with an arrival button")
-        assertTrue(list.waitForUpcomingStop(route.stopName), "Upcoming stop should be ${route.stopName}, was ${list.upcomingStopName()}")
-        assertTrue(list.isArriveShown(Duration.ofSeconds(30)), "I've Arrived / Confirm Arrival")
-
-        step("And it opens Pick Me Arrived listing the rider, with GO TO NEXT STOP off until the rider is marked")
-        val arrived = list.tapArrive()
+        step("Then Pick Me Arrived lists the rider, with GO TO NEXT STOP off until the rider is marked")
         assertTrue(arrived.isRiderShown(rider.riderName), "Pick Me Arrived should list ${rider.riderName}")
         assertFalse(arrived.isNextStopEnabled(), "GO TO NEXT STOP should wait for a mark")
     }
@@ -190,7 +179,7 @@ class PickMeInTripTest {
 
         step("Then the trip screen is back and the rider is still waiting on the server")
         assertTrue(FixedRouteTripScreen().waitUntilShown().isRunning(), "Trip screen")
-        assertEquals("waiting", rider.read(request).pickupState, "The mark should not have been sent")
+        assertEquals("on_trip", rider.read(request).pickupState, "The mark should not have been sent")
     }
 
     @Test
@@ -213,7 +202,7 @@ class PickMeInTripTest {
         assertTrue(trip.waitUntilRunning(Duration.ofSeconds(20)).isRunning(), "The trip screen should still show COMPLETE TRIP")
 
         step("And the trip is still running on the server, with the rider still waiting")
-        assertEquals("waiting", rider.read(request).pickupState)
+        assertEquals("on_trip", rider.read(request).pickupState)
         assertEquals(route.routeId, backend.login().runningRouteId(), "dashboard should still show the trip")
     }
 

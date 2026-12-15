@@ -26,6 +26,10 @@ internal object PickMeLocators {
         if (!s.contains('\'')) "'$s'" else "concat('" + s.replace("'", "', \"'\", '") + "')"
 
     fun text(t: String): By = By.xpath("//*[@text=${literal(t)}]")
+    /** The button text is upper-cased by some styles and not others, so both are accepted. */
+    fun textStartingIgnoreCase(t: String): By =
+        By.xpath("//*[starts-with(translate(@text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), ${literal(t.lowercase())})]")
+
     fun textStarting(t: String): By = By.xpath("//*[starts-with(@text, ${literal(t)})]")
     fun textContaining(t: String): By = By.xpath("//*[contains(@text, ${literal(t)})]")
     fun desc(d: String): By = By.xpath("//*[@content-desc=${literal(d)}]")

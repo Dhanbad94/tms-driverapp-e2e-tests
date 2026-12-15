@@ -54,7 +54,7 @@ class PickMeHomeScreen : BaseScreen() {
     private fun startTripIn(routeName: String): org.openqa.selenium.WebElement? {
         val title = driver.findElements(text(routeName)).firstOrNull() ?: return null
         val titleY = title.location.y
-        val stopsYs = driver.findElements(By.xpath("//*[contains(@text, ' Stops') or contains(@text, ' Stop')]")).map { it.location.y }
+        val stopsYs = driver.findElements(By.xpath("//*[contains(@text, ' Stop') or substring(@text, string-length(@text) - 2) = ' mi' or substring(@text, string-length(@text) - 2) = ' km']")).map { it.location.y }
         return driver.findElements(text("START TRIP")).firstOrNull { button ->
             val y = button.location.y
             y > titleY && stopsYs.count { it > titleY && it < y } == 1
