@@ -1,0 +1,43 @@
+{
+  "verdict": "FAILED",
+  "total": 132,
+  "passed": 32,
+  "failed": 3,
+  "skipped": 97,
+  "pass_rate": 91,
+  "retried": 1,
+  "passed_on_retry": 1,
+  "duration_seconds": 1271.7,
+  "meta": {
+    "App": "com.trackmyshuttle.driver.staging v2.0.5 (126)",
+    "Environment": "staging",
+    "Commit": "d2685549",
+    "Branch": "main",
+    "Trigger": "schedule",
+    "Run": "https://github.com/Dhanbad94/tms-driverapp-e2e-tests/actions/runs/51083719554",
+    "Suite": "regressionTest"
+  },
+  "suites": {
+    "regressionTest": {
+      "total": 132,
+      "failed": 3
+    }
+  },
+  "failures": [
+    {
+      "id": "ACC-004",
+      "title": "Saving while offline keeps the driver on Edit Profile with a connectivity message, and nothing is saved",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "HELP-001",
+      "title": "The Help tab opens 'Help Center' with the video tour and three cards",
+      "suite": "regressionTest"
+    },
+    {
+      "id": "HELP-006",
+      "title": "Animation Tour steps through its pages with NEXT and BACK, and NEXT is off on the last page",
+      "suite": "regressionTest"
+    }
+  ]
+}
