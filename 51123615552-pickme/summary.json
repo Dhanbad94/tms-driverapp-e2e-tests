@@ -1,0 +1,108 @@
+{
+  "verdict": "FAILED",
+  "total": 78,
+  "passed": 2,
+  "failed": 16,
+  "skipped": 60,
+  "pass_rate": 11,
+  "retried": 0,
+  "passed_on_retry": 0,
+  "duration_seconds": 1005.6,
+  "meta": {
+    "App": "com.trackmyshuttle.driver.staging v2.0.7 (135)",
+    "Environment": "staging",
+    "Commit": "d2685549",
+    "Branch": "main",
+    "Trigger": "schedule",
+    "Run": "https://github.com/Dhanbad94/tms-driverapp-e2e-tests/actions/runs/51123615552",
+    "Suite": "pickMeTest"
+  },
+  "suites": {
+    "pickMeTest": {
+      "total": 78,
+      "failed": 16
+    }
+  },
+  "failures": [
+    {
+      "id": "",
+      "title": "Reject while offline: the sheet stays open; back online DONE rejects",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "Reason sheet: DONE stays off until a reason is chosen",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "The rider cancels while the reason sheet is open: the sheet closes and nothing is rejected",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "The rider cancels while the review sheet is open: the row leaves the sheet",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "One of two accepted: the box reads '1 New Request' and '1 Accepted'",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "Two riders at one stop: '2 New On-Demand Requests', both under one stop header",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "Party of three and 'just now': the sheet shows the party size and the request's age",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "Closing the review sheet without acting leaves the request pending",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "",
+      "title": "'Other': DONE stays off for empty or spaces-only text and comes on with text",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-005",
+      "title": "ASSIGN TO SELF and CONFIRM accepts the request; the card and sheet show it as accepted",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-007",
+      "title": "When the rider cancels, the request leaves the driver's Home",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-002",
+      "title": "REJECT offers the four reasons; a listed reason rejects the request and clears the card",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-004",
+      "title": "ASSIGN TO SELF then CANCEL leaves the request pending and the buttons as they were",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-006",
+      "title": "Move Request to Queue with a reason puts an accepted request back to pending",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-001",
+      "title": "A new request shows the banner, the card's request box and the rider in the review sheet",
+      "suite": "pickMeTest"
+    },
+    {
+      "id": "DRV-003",
+      "title": "REJECT with 'Other' and a typed reason rejects the request",
+      "suite": "pickMeTest"
+    }
+  ]
+}
