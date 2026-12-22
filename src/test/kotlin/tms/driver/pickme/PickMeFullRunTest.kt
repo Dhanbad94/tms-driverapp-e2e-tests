@@ -132,13 +132,16 @@ class PickMeFullRunTest {
         val home = PickMeHomeScreen().waitUntilShown(Duration.ofSeconds(90))
 
         step("When the driver picks the shuttle again, starts the next trip and waits at the origin")
-        home.tapSelectShuttle()
-        val shuttles = SelectShuttleScreen().waitUntilShown()
-        if (shuttleName !in shuttles.rowNames()) shuttles.openSearch().search(shuttleName)
-        shuttles.tapRow(shuttleName)
-        runCatching { DriverSession.driver.hideKeyboard() } // the search keyboard covers CONFIRM
-        shuttles.confirm()
-        home.waitUntilShown()
+        // The 22 Dec build keeps the shuttle selected after a trip ends; older builds released it and showed "Select Shuttle".
+        if (DriverSession.driver.findElements(org.openqa.selenium.By.xpath("//*[@text='Select Shuttle']")).isNotEmpty()) {
+            home.tapSelectShuttle()
+            val shuttles = SelectShuttleScreen().waitUntilShown()
+            if (shuttleName !in shuttles.rowNames()) shuttles.openSearch().search(shuttleName)
+            shuttles.tapRow(shuttleName)
+            runCatching { DriverSession.driver.hideKeyboard() } // the search keyboard covers CONFIRM
+            shuttles.confirm()
+            home.waitUntilShown()
+        }
         PickMeTestSupport.startTrip(home, route, shuttleName)
 
         step("Then the trip is not ended by the app")
