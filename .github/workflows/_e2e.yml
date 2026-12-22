@@ -120,6 +120,21 @@ jobs:
       # Driver API gateway (Basic auth) for the Pick Me trip tests; without it they skip, since a trip could not be ended.
       TMS_PICKME_DRIVER_GATEWAY_USER: ${{ secrets.TMS_PICKME_DRIVER_GATEWAY_USER }}
       TMS_PICKME_DRIVER_GATEWAY_PASS: ${{ secrets.TMS_PICKME_DRIVER_GATEWAY_PASS }}
+      # Pick Me against a server without staging defaults (pre-production): all set in that GitHub environment; blank = staging default.
+      TMS_PICKME_DRIVER_API_URL: ${{ vars.TMS_PICKME_DRIVER_API_URL }}
+      TMS_PICKME_RIDE_URL: ${{ vars.TMS_PICKME_RIDE_URL }}
+      TMS_PICKME_API_URL: ${{ vars.TMS_PICKME_API_URL }}
+      TMS_PICKME_ORG: ${{ vars.TMS_PICKME_ORG }}
+      TMS_PICKME_ROUTE_ID: ${{ vars.TMS_PICKME_ROUTE_ID }}
+      TMS_PICKME_ROUTE_NAME: ${{ vars.TMS_PICKME_ROUTE_NAME }}
+      TMS_PICKME_STOP_ID: ${{ vars.TMS_PICKME_STOP_ID }}
+      TMS_PICKME_STOP_NAME: ${{ vars.TMS_PICKME_STOP_NAME }}
+      TMS_PICKME_RIDER_ISD: ${{ vars.TMS_PICKME_RIDER_ISD }}
+      TMS_PICKME_RIDER_PHONE: ${{ vars.TMS_PICKME_RIDER_PHONE }}
+      TMS_PICKME_SHUTTLE_EXCLUDE: ${{ vars.TMS_PICKME_SHUTTLE_EXCLUDE }}
+      TMS_PICKME_ALLOW_DRIVER2: ${{ vars.TMS_PICKME_ALLOW_DRIVER2 }}
+      TMS_PICKME_DRIVER2_PHONE: ${{ secrets.TMS_PICKME_DRIVER2_PHONE }}
+      TMS_PICKME_DRIVER2_PASSCODE: ${{ secrets.TMS_PICKME_DRIVER2_PASSCODE }}
       # Opt-in for pre-production / production (TEST organisation only). Set only in those GitHub environments.
       TMS_ALLOW_PRODUCTION: ${{ vars.TMS_ALLOW_PRODUCTION }}
       TMS_PROD_API_HOSTS: ${{ secrets.TMS_PROD_API_HOSTS }}

@@ -1,0 +1,38 @@
+# Manual Pick Me runs against Pre-production (Fixed Route Pick Me, driver side: pickMeTest). No schedule yet: run it by hand
+# until a manual run works, then add one that does not overlap the other pre-production runs.
+# Needs the GitHub environment "pre_production" with its Pick Me secrets and variables (see docs/pick-me-preprod-setup.md)
+# and the pre-production APK (package com.trackmyshuttle.driver.pre_prod) from the apk_url input or its TMS_APK_URL / TMS_PICKME_APK_URL secret.
+# TEST ORGANISATION ONLY: the environment must set TMS_ALLOW_PRODUCTION=yes and list the exact hosts in TMS_PROD_API_HOSTS.
+name: Driver App — Pick Me (Pre-production)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: Pre-production APK URL (leave empty to use the pre_production environment's TMS_PICKME_APK_URL, then TMS_APK_URL)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# One Pick Me run at a time: the tests share the Pick Me drivers and the route.
+concurrency:
+  group: driver-pickme-pre_production
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    permissions:
+      contents: write # the reusable workflow's dashboard step
+      actions: read # its queue job lists the test runs ahead
+    uses: ./.github/workflows/_e2e.yml
+    with:
+      env_name: pre_production
+      publish: false
+      tasks: pickMeTest
+      label: pickme-pre_production
+      apk_url: ${{ inputs.apk_url || '' }}
+      notify: true
+      timeout_minutes: 90
+    secrets: inherit
