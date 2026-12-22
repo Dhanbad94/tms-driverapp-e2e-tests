@@ -192,13 +192,18 @@ class PickMeInTripTest {
         step("When the driver taps COMPLETE TRIP and confirms")
         val trip = FixedRouteTripScreen()
         val dialog = trip.tapEndTrip()
-        Toasts.mark(DriverSession.driver)
         dialog.confirm()
 
-        step("Then the app shows the server's refusal and stays on the running trip")
-        val message = Toasts.read(DriverSession.driver, Duration.ofSeconds(20))
-        Allure.addAttachment("End trip message", message ?: "(no toast)")
+        step("Then the app shows the server's refusal in an alert with OK (older builds showed a toast) and stays on the running trip")
+        val d = DriverSession.driver
+        val alert = org.openqa.selenium.support.ui.WebDriverWait(d, Duration.ofSeconds(20)).until {
+            d.findElements(org.openqa.selenium.By.xpath("//*[@resource-id='android:id/message' and @text!='']")).firstOrNull()
+        }
+        val message = alert?.text
+        Allure.addAttachment("End trip message", message ?: "(no alert)")
         assertNotNull(message, "The server's message should be shown")
+        assertTrue(message!!.contains("pending", ignoreCase = true), "The message should say a Pick Me request is pending: '$message'")
+        d.findElement(org.openqa.selenium.By.xpath("//*[@text='OK']")).click()
         assertTrue(trip.waitUntilRunning(Duration.ofSeconds(20)).isRunning(), "The trip screen should still show COMPLETE TRIP")
 
         step("And the trip is still running on the server, with the rider still waiting")
