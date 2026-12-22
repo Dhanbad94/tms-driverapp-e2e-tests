@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import tms.driver.backend.CreatedPickMe
 import tms.driver.backend.PickMeApiException
 import tms.driver.backend.PickMeConfig
+import tms.driver.backend.PickMeDriverClient
 import tms.driver.backend.PickMeRiderClient
 import tms.driver.core.config.Credentials
 import tms.driver.core.device.Adb
@@ -42,12 +43,23 @@ internal object PickMeTestSupport {
     }
 
     /**
+     * Shuttles the tests never take, comma separated, matched ignoring spaces and case (env `TMS_PICKME_SHUTTLE_EXCLUDE`).
+     * Default: Digital Shuttle -3 and -4, which the team uses for manual testing (agreed 21 Dec 2026).
+     */
+    private val excludedShuttles: Set<String> =
+        (System.getenv("TMS_PICKME_SHUTTLE_EXCLUDE") ?: "Digital Shuttle -3,Digital Shuttle- 4").split(",").map { it.filter { c -> !c.isWhitespace() }.lowercase() }.toSet()
+
+    /** The first free shuttle that is not reserved for manual testing. */
+    fun freeShuttle(api: PickMeDriverClient) =
+        api.shuttles().firstOrNull { !it.assigned && it.name.filter { c -> !c.isWhitespace() }.lowercase() !in excludedShuttles }
+
+    /**
      * Before the app logs in (an API login signs it out): holds a free shuttle and puts the emulator at the route's origin.
      * Returns the shuttle's name and the walker for the route.
      */
     fun prepareTrip(backend: PickMeDriverBackend, route: PickMeConfig): Pair<String, RouteWalker> {
         val api = backend.login()
-        val free = api.shuttles().firstOrNull { !it.assigned }
+        val free = freeShuttle(api)
         assumeTrue(free != null, "No free AUTOFR shuttle on the server, so this test is skipped")
         assertTrue(api.pickShuttle(free!!.vin).ok, "pick-shuttle should hold ${free.name}")
         val walker = RouteWalker(Adb(DriverSession.config.udid), api.routeStops(route.routeId)).atOrigin()

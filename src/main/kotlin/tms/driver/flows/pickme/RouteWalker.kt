@@ -97,6 +97,19 @@ class RouteWalker(
         Thread.sleep(dwellMillis)
     }
 
+    /**
+     * The app opens a stop's screen only when the server's ETA is below 60 s (exactly 60 s does not count: intended). A
+     * shuttle standing on a stop can be held at 60 s, so this backs off about 30 m and drives onto the stop again, which
+     * makes the server recompute the ETA.
+     */
+    fun nudge() {
+        val at = stops[position]
+        for (offset in listOf(0.00030, 0.00015, 0.0)) {
+            adb.setEmulatorLocation(at.latitude + offset, at.longitude)
+            Thread.sleep(stepMillis)
+        }
+    }
+
     /** Drives from the current stop through every stop in between to [stopId], pausing [dwellMillis] at each. */
     fun driveTo(stopId: Long, dwellMillis: Long = 10_000) {
         val target = indexOf(stopId)

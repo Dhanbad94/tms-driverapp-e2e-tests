@@ -221,10 +221,15 @@ class PickMePickDropTest {
         var onBoard = 1
         for (stop in walker.stops.drop(1)) {
             walker.driveTo(stop.id)
+            var nudged = false
             val arrived = PickMeArrivedScreen()
             val count = RidershipCountScreen()
             val end = System.nanoTime() + Duration.ofSeconds(60).toNanos()
-            while (System.nanoTime() < end && !arrived.isShown(Duration.ofMillis(300)) && !count.isShown(Duration.ofMillis(300))) Thread.sleep(500)
+            while (System.nanoTime() < end && !arrived.isShown(Duration.ofMillis(300)) && !count.isShown(Duration.ofMillis(300))) {
+                Thread.sleep(500)
+                // the app opens a stop only below 60 s ETA; a shuttle standing on the stop can be held at exactly 60 s
+                if (System.nanoTime() > end - Duration.ofSeconds(40).toNanos() && !nudged) { nudged = true; println("PICKDROP ${stop.name}: nothing opened after 20 s, nudging the shuttle"); walker.nudge() }
+            }
             when {
                 arrived.isShown(Duration.ofMillis(300)) -> {
                     screens += "${stop.name}: Pick Me Arrived"; shot("loop-${stop.id}-pickme"); atPickMeStop(arrived)
@@ -246,6 +251,7 @@ class PickMePickDropTest {
     private fun finishAtOrigin(backend: PickMeDriverBackend) {
         walker.returnToOrigin()
         val origin = RidershipCountScreen()
+        if (!origin.isShown(Duration.ofSeconds(20))) { println("PICKDROP origin: nothing opened after 20 s, nudging the shuttle"); walker.nudge() }
         assertTrue(origin.isShown(Duration.ofSeconds(60)), "The origin count screen should open by itself")
         shot("loop-origin-end")
         println("PICKDROP origin at the end: button ${origin.nextLabel()}, counts ${counts()}")
