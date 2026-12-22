@@ -67,7 +67,7 @@ class PickMeTripStartTest {
 
     /** A shuttle no driver holds. Read before the app logs in, since the API login signs the app out. */
     private fun freeShuttle(backend: PickMeDriverBackend): ApiShuttle {
-        val free = backend.login().shuttles().firstOrNull { !it.assigned }
+        val free = PickMeTestSupport.freeShuttle(backend.login())
         assumeTrue(free != null, "No free AUTOFR shuttle on the server, so this test is skipped")
         return free!!
     }

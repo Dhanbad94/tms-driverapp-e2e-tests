@@ -207,8 +207,8 @@ class PickMeRequestsTest {
         Toasts.mark(DriverSession.driver)
         reasons.tapDone()
 
-        step("Then the app says 'Request Moved Successfully.' and the request is pending again")
-        assertEquals("Request Moved Successfully.", Toasts.read(DriverSession.driver, Duration.ofSeconds(15)))
+        step("Then the app says 'Request moved to queue successfully.' and the request is pending again")
+        assertEquals("Request moved to queue successfully.", Toasts.read(DriverSession.driver, Duration.ofSeconds(15)))
         assertEquals("pending", rider.waitForStatus(request, "pending").status)
 
         step("And the sheet, still open, offers REJECT / ASSIGN TO SELF; closed, the card shows the request as new")
