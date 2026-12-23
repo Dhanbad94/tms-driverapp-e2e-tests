@@ -28,7 +28,15 @@ class PickMeReviewSheet : BaseScreen() {
 
     /** Waits until the sheet lists [riderName] and has stopped sliding in. */
     fun waitForRider(riderName: String, timeout: Duration = Duration.ofSeconds(20)): PickMeReviewSheet {
-        waits.visible(text(riderName), timeout)
+        try {
+            waits.visible(text(riderName), timeout)
+        } catch (e: org.openqa.selenium.TimeoutException) {
+            // Say what the sheet did show, so a name the server changed or a missing request can be told apart from a slow screen.
+            val shown = runCatching {
+                driver.findElements(By.xpath("//*[@text!='']")).map { it.getAttribute("text") }.distinct().take(25)
+            }.getOrDefault(emptyList())
+            throw AssertionError("Rider '$riderName' is not in the review sheet after ${timeout.seconds}s. Texts on screen: $shown", e)
+        }
         PickMeLocators.waitUntilSettled(waits, text(riderName))
         return this
     }

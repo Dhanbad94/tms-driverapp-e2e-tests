@@ -95,13 +95,25 @@ class PickMeDriverClient private constructor(
                 "device_mac" to "00:00:00:00:00:00",
                 "device_ip_address" to "127.0.0.1",
             )
-            val raw = send(http, config.baseUrl, "POST", "login", body, config.gatewayAuth(), Duration.ofSeconds(30))
-            val token = raw["token"]?.toString()
-            if (token.isNullOrBlank()) {
-                throw DriverApiException((raw["code"] as? Number)?.toInt() ?: 0, raw["message"]?.toString().orEmpty().ifBlank { "login failed" })
+            // The staging/pre-production gateway sometimes answers 5xx or an HTML page; retry those, and say the HTTP status when it stays.
+            var lastError: DriverApiException? = null
+            for (attempt in 1..3) {
+                if (attempt > 1) Thread.sleep(attempt * 3000L)
+                val reply = sendRaw(http, config.baseUrl, "POST", "login", body, config.gatewayAuth(), Duration.ofSeconds(30))
+                val token = reply.json["token"]?.toString()
+                if (!token.isNullOrBlank()) return PickMeDriverClient(config, http, token)
+                val code = (reply.json["code"] as? Number)?.toInt() ?: 0
+                if (reply.json.isEmpty() || reply.status >= 500) {
+                    val snippet = reply.body.take(80).replace(Regex("\\s+"), " ")
+                    lastError = DriverApiException(code, "login failed: HTTP ${reply.status}, " + (if (reply.json.isEmpty()) "non-JSON body '$snippet'" else reply.json["message"]?.toString().orEmpty()) + " (attempt $attempt of 3)")
+                    continue
+                }
+                throw DriverApiException(code, reply.json["message"]?.toString().orEmpty().ifBlank { "login failed: HTTP ${reply.status}" })
             }
-            return PickMeDriverClient(config, http, token)
+            throw lastError!!
         }
+
+        private class Reply(val status: Int, val body: String, val json: Map<*, *>)
 
         private fun send(
             http: HttpClient,
@@ -111,7 +123,17 @@ class PickMeDriverClient private constructor(
             body: Map<String, Any?>?,
             authorization: String,
             timeout: Duration,
-        ): Map<*, *> {
+        ): Map<*, *> = sendRaw(http, baseUrl, method, path, body, authorization, timeout).json
+
+        private fun sendRaw(
+            http: HttpClient,
+            baseUrl: String,
+            method: String,
+            path: String,
+            body: Map<String, Any?>?,
+            authorization: String,
+            timeout: Duration,
+        ): Reply {
             val builder = HttpRequest.newBuilder(URI.create(baseUrl.trimEnd('/') + "/" + path))
                 .timeout(timeout)
                 .header("Accept", "application/json")
@@ -119,7 +141,8 @@ class PickMeDriverClient private constructor(
                 .method(method, if (body == null) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(SimpleJson.write(body)))
             if (body != null) builder.header("Content-Type", "application/json")
             val res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString())
-            return runCatching<Map<*, *>> { json.toType(res.body(), Map::class.java) }.getOrElse { emptyMap<String, Any?>() }
+            val parsed = runCatching<Map<*, *>> { json.toType(res.body(), Map::class.java) }.getOrElse { emptyMap<String, Any?>() }
+            return Reply(res.statusCode(), res.body().orEmpty(), parsed)
         }
     }
 
