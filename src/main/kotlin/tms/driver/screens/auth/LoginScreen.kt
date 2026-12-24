@@ -56,6 +56,9 @@ class LoginScreen : BaseScreen() {
         )
         tap(row)
         waits.visible(phoneField)
+        // The label can lag behind the selection on a slow emulator (the app logged "selected country code +91" seconds later), so wait for it.
+        val end = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        while (countryCodeText().filter { it.isDigit() } != isdCode.filter { it.isDigit() } && System.nanoTime() < end) Thread.sleep(250)
         val shown = countryCodeText()
         check(shown.filter { it.isDigit() } == isdCode.filter { it.isDigit() }) {
             "country picker shows '$shown' after selecting '$countryName', expected '$isdCode'"

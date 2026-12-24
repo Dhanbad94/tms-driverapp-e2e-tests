@@ -194,10 +194,10 @@ class PickMeInTripTest {
         val dialog = trip.tapEndTrip()
         dialog.confirm()
 
-        step("Then the app shows the server's refusal in an alert with OK (older builds showed a toast) and stays on the running trip")
+        step("Then the app shows the server's refusal in an alert with OK (system alert or the app's own dialog, `tv_msg`; older builds showed a toast) and stays on the running trip")
         val d = DriverSession.driver
         val alert = org.openqa.selenium.support.ui.WebDriverWait(d, Duration.ofSeconds(20)).until {
-            d.findElements(org.openqa.selenium.By.xpath("//*[@resource-id='android:id/message' and @text!='']")).firstOrNull()
+            d.findElements(org.openqa.selenium.By.xpath("//*[(@resource-id='android:id/message' or contains(@resource-id, ':id/tv_msg')) and @text!='' and not(starts-with(@text, 'Are you sure'))]")).firstOrNull()
         }
         val message = alert?.text
         Allure.addAttachment("End trip message", message ?: "(no alert)")
