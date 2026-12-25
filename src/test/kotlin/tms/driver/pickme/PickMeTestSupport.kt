@@ -57,6 +57,13 @@ internal object PickMeTestSupport {
      * Before the app logs in (an API login signs it out): holds a free shuttle and puts the emulator at the route's origin.
      * Returns the shuttle's name and the walker for the route.
      */
+    /**
+     * The trip stop list tests (ridership OFF) cannot run while the organisation has ridership ON: the app then opens the rider-count
+     * screens instead of the stop list. Skips with the reason, the way the ridership-ON classes skip when it is off.
+     */
+    fun assumeRidershipOff(backend: PickMeDriverBackend) =
+        assumeTrue(!backend.login().ridershipOn(), "Ridership is on for this organisation; this test needs it off (trip stop list)")
+
     fun prepareTrip(backend: PickMeDriverBackend, route: PickMeConfig): Pair<String, RouteWalker> {
         val api = backend.login()
         val free = freeShuttle(api)

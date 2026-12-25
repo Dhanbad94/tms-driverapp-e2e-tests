@@ -43,6 +43,7 @@ class PickMeInTripMoreTest {
     @BeforeEach
     fun setUp(route: PickMeConfig, backend: PickMeDriverBackend) {
         creds = PickMeTestSupport.driverCredentials()
+        PickMeTestSupport.assumeRidershipOff(backend)
         val (shuttle, w) = PickMeTestSupport.prepareTrip(backend, route)
         shuttleName = shuttle
         walker = w
