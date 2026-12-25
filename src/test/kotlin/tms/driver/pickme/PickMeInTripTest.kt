@@ -87,9 +87,9 @@ class PickMeInTripTest {
         step("When a rider asks for a pickup at ${route.stopName}")
         requestPickup(rider)
 
-        step("Then the stop shows '1 On-Demand Request' with ACCEPT and the rider's chip")
+        step("Then the stop shows '1 New On-Demand Request' (nobody has accepted it) with ACCEPT and the rider's chip")
         val box = list.waitForPendingBox(route.stopName)
-        assertEquals("1 On-Demand Request", box)
+        assertEquals("1 New On-Demand Request", box)
         assertTrue(list.isRiderChipShown(rider.riderName, Duration.ofSeconds(5)), "The rider's chip should show under the stop")
 
         step("And ACCEPT opens the sheet with REJECT and ASSIGN TO SELF, and no Move Request to Queue")
@@ -109,8 +109,8 @@ class PickMeInTripTest {
         step("When the driver accepts the request from ${route.stopName}")
         accept(list, route, rider, request)
 
-        step("Then the pending box goes and the rider stays as an accepted chip on the stop")
-        assertTrue(waitUntil { !list.isPendingBoxShown(route.stopName) }, "The pending box should go")
+        step("Then the 'New On-Demand Request' box goes and the rider stays as an accepted chip on the stop")
+        assertTrue(waitUntil { !list.isPendingBoxShown(route.stopName) }, "The 'New On-Demand Request' box should go")
         assertTrue(list.waitForRiderChip(rider.riderName), "The accepted rider's chip should stay on ${route.stopName}")
 
         step("And the server reads accepted, on the trip")
