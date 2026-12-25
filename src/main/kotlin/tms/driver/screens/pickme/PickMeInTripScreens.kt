@@ -49,8 +49,9 @@ class PickMeTripStopList : BaseScreen() {
         return if (waits.appears(box, timeout)) textOf(box) else null
     }
 
+    /** A request nobody has accepted: the box reads "1 New On-Demand Request" and offers ACCEPT. */
     fun isPendingBoxShown(stopName: String): Boolean =
-        waits.isVisibleNow(By.xpath("//*[@text='$stopName']/following::*[contains(@text, 'On-Demand Request')][1]"))
+        waits.isVisibleNow(By.xpath("//*[@text='$stopName']/following::*[contains(@text, 'New On-Demand Request')][1]"))
 
     /** ACCEPT in [stopName]'s pending box: opens the review sheet for that stop. */
     fun tapAccept(stopName: String): PickMeReviewSheet {

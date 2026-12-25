@@ -17,7 +17,6 @@ import tms.driver.base.DriverExtension
 import tms.driver.core.config.Credentials
 import tms.driver.core.device.Adb
 import tms.driver.core.driver.DriverSession
-import tms.driver.core.wait.Toasts
 import tms.driver.flows.LoginFlow
 import tms.driver.screens.pickme.PickMeHomeScreen
 import tms.driver.screens.pickme.PickMeReasonSheet
@@ -204,19 +203,17 @@ class PickMeRequestsTest {
         val reasons = openReview(home, rider).tapMoveToQueue(rider.riderName).waitUntilShown()
         assertEquals(PickMeReasonSheet.REASONS, reasons.options())
         reasons.choose(PickMeReasonSheet.SHUTTLE_FULL)
-        Toasts.mark(DriverSession.driver)
         reasons.tapDone()
 
-        step("Then the app says 'Request moved to queue successfully.' and the request is pending again")
-        assertEquals("Request moved to queue successfully.", Toasts.read(DriverSession.driver, Duration.ofSeconds(15)))
+        step("Then the request is pending again (the app no longer shows a 'Request moved to queue successfully.' toast)")
         assertEquals("pending", rider.waitForStatus(request, "pending").status)
 
-        step("And the sheet, still open, offers REJECT / ASSIGN TO SELF; closed, the card shows the request as new")
-        val sheet = PickMeReviewSheet().waitForRider(rider.riderName)
+        step("And the sheet closes by itself, the card shows the request as new again, and REVIEW offers REJECT / ASSIGN TO SELF")
+        assertNotNull(home.waitForNewRequestBox(Duration.ofSeconds(30)), "The card should show the request as new again")
+        val sheet = openReview(home, rider)
         assertTrue(sheet.isAssignToSelfShown(rider.riderName), "ASSIGN TO SELF should be shown again")
         assertTrue(sheet.isRejectShown(rider.riderName), "REJECT should be shown again")
         sheet.close()
-        assertNotNull(home.waitForNewRequestBox(Duration.ofSeconds(30)), "The card should show the request as new again")
     }
 
     @Test
