@@ -116,7 +116,7 @@ read from environment variables only (see `.env.example`); only staging / develo
 - CI: `_e2e.yml` passes the rider, dispatcher and second-driver settings. Ride tests run only when the GitHub environment
   of the server (`staging`, `pre_production`, `production`) or the repository holds them; load them with
   `scripts/ci/set-env-secrets.sh <server> <env-file> [apk-url]`. Schedules (UTC): staging Tue and Thu 06:37, pre-production
-  Wed 09:52 and production Fri 09:52 (the last two off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
+  Wed 09:52 and production Fri 00:22 (the last two off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
   `true`).
 - A test that fails because the emulator broke is run once more (not the trip tests) and marked as retried. CI uploads the
   relevant device log lines as `device-health.log`.
@@ -198,9 +198,9 @@ drivers 3656/3657, so since 2026-12-11 the three repos follow one timetable (UTC
 
 | Suite | Slots |
 |---|---|
-| Driver app | staging Tue/Thu 06:37 · Pick Me staging Tue/Thu 10:07 · pre-production Wed 09:52 · production Fri 09:52 |
-| Operator (`ai-tms-playwright-e2e-tests`) | production daily 05:07 · staging smoke Mon–Fri 06:07 · preprod Mon–Fri 07:52 · regression Tue/Thu 08:37 · QA agent Mon/Wed/Fri 10:37 · Pick Me Tue/Thu 11:37 · Pick Me expiry Mon–Fri 16:10 · full suite Sat 06:07 |
-| Rider (`ai-tms-riderapp-playwright-e2e-tests`) | staging Mon/Wed/Fri 06:37 · preprod Mon/Wed/Fri 08:37 · production Mon/Wed/Fri 09:22 · QA agent Mon/Wed/Fri 11:07 · Wed regression: staging 11:37, preprod 12:52 |
+| Driver app | staging Tue/Thu 06:37 · Pick Me staging Tue/Thu 10:07 · pre-production Wed 09:52 · production Fri 00:22 |
+| Operator (`ai-tms-playwright-e2e-tests`) | production daily 00:07 · staging smoke Mon–Fri 06:07 · preprod Mon–Fri 07:52 · regression Tue/Thu 08:37 · QA agent Mon/Wed/Fri 10:37 · Pick Me Tue/Thu 11:37 · Pick Me expiry Mon–Fri 16:10 · full suite Sat 06:07 |
+| Rider (`ai-tms-riderapp-playwright-e2e-tests`) | staging Mon/Wed/Fri 06:37 · preprod Mon/Wed/Fri 08:37 · production Sun/Tue/Thu 22:37 · QA agent Mon/Wed/Fri 11:07 · Wed regression: staging 11:37, preprod 12:52 |
 
 GitHub starts scheduled runs 5–17 h late on these repos, so the times alone don't prevent overlaps. The `queue` job in
 `_e2e.yml` (`.github/scripts/wait_for_env_turn.sh`, the same script in all three repos apart from each repo's own
@@ -286,6 +286,9 @@ Credentials come from environment variables (`TMS_DRIVER_PHONE`, `TMS_DRIVER_PAS
 `sms` test sends real SMS messages (Forgot passcode and Resend) to the QA phone.
 
 ## Running on production (test organisation only)
+
+CI starts production tests only between 00:00 and 04:59 US Eastern (`.github/scripts/us_night_window.sh`); outside that the
+run is skipped, manual runs included.
 
 Refused by default. For the production TEST org: `TMS_ALLOW_PRODUCTION=yes TMS_PROD_API_HOSTS=<host> ./gradlew smokeTest -Penv=production`
 with the release APK in `TMS_APK_PATH` and the prod credentials in the environment. Pre-production (its own database) needs the same opt-in (`-Penv=pre_production`). See `docs/production-run-plan.md`.

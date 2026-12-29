@@ -1,11 +1,13 @@
-# Scheduled and manual runs against Production (test org). Friday 09:52 UTC (15:22 IST, shared timetable): regression.
+# Scheduled and manual runs against Production (test org). Friday 00:22 UTC (05:52 IST, shared timetable): regression.
+# Tests start only between 00:00 and 04:59 US Eastern (us_night_window.sh, called by _e2e.yml), manual runs included. The
+# cron is set early on purpose: GitHub starts it about 5-9 h late, which lands inside that window.
 # TEST organisation only. The schedule stays off until the repository variable PROD_SCHEDULE_ENABLED=true (set it after a
 # clean manual smoke run), and the "production" GitHub environment should require a reviewer's approval for every run.
 name: Driver App — Production (test org)
 
 on:
   schedule:
-    - cron: '52 9 * * 5'
+    - cron: '22 0 * * 5'
   workflow_dispatch:
     inputs:
       suite:
