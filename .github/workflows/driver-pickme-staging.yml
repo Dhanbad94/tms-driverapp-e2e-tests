@@ -36,5 +36,5 @@ jobs:
       label: pickme
       apk_url: ${{ inputs.apk_url || '' }}
       notify: true
-      timeout_minutes: 60
+      timeout_minutes: 90 # in daytime the in-trip tests run too (after 22:00 IST they skip)
     secrets: inherit
