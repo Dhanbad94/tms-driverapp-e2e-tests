@@ -36,5 +36,5 @@ jobs:
       label: pickme
       apk_url: ${{ inputs.apk_url || '' }}
       notify: true
-      timeout_minutes: 90 # in daytime the in-trip tests run too (after 22:00 IST they skip)
+      timeout_minutes: 90 # the trip tests skip until TMS_PICKME_DRIVER_GATEWAY_USER / _PASS are set as secrets here; with them a daytime run is longer
     secrets: inherit
