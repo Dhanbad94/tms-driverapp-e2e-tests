@@ -46,6 +46,8 @@ import java.time.ZoneId
 @DisplayName("Pick Me: route schedule, chips and start-trip popups")
 class PickMeScheduleTest {
     private lateinit var creds: Credentials
+
+    /** The device's zone: the app uses it for "Today" and for the start-trip popups. */
     private lateinit var zone: ZoneId
 
     @BeforeEach
@@ -94,13 +96,13 @@ class PickMeScheduleTest {
         }
         val shown = list.tripTimes()
         assertTrue(shown.isNotEmpty(), "Rows on the trip list")
-        val expected = trips.trips.mapNotNull { t -> t.startSec?.let { ScheduleText.clock(it, zone) } }
+        val expected = trips.trips.mapNotNull { t -> t.startSec?.let { ScheduleText.clock(it, ORG_ZONE) } }
         assertEquals(expected.take(shown.size), shown, "Trip times in order (first ${shown.size} on screen)")
 
         step("And START TRIP is enabled only where the app's rule allows it")
         val at = now()
         trips.trips.filter { it.startSec != null }.take(shown.size).forEach { t ->
-            val time = ScheduleText.clock(t.startSec!!, zone)
+            val time = ScheduleText.clock(t.startSec!!, ORG_ZONE)
             assertEquals(ScheduleText.canStart(t, trips.trips, at), list.isStartEnabled(time), "START TRIP on the $time trip")
         }
     }
@@ -242,5 +244,13 @@ class PickMeScheduleTest {
         FixedRouteTripScreen().waitUntilShown().waitUntilRunning(Duration.ofSeconds(90))
         val after = tripNow(backend, route, next.tripId)
         assertTrue(after?.isMine == true, "Trip ${next.tripId} should now be this driver's: $after")
+    }
+
+    private companion object {
+        /**
+         * The test organisation's zone. The trip list shows the server's `start_time` text unchanged (AppMapper.toTripListContent),
+         * so its times are in this zone even on a device set to another one, such as the UTC emulator on GitHub.
+         */
+        val ORG_ZONE: ZoneId = ZoneId.of("Asia/Kolkata")
     }
 }
