@@ -115,8 +115,8 @@ read from environment variables only (see `.env.example`); only staging / develo
   ("2 Stops"), `btn_go` ("START TRIP", upper case), `tv_org`, `tv_shuttle`.
 - CI: `_e2e.yml` passes the rider, dispatcher and second-driver settings. Ride tests run only when the GitHub environment
   of the server (`staging`, `pre_production`, `production`) or the repository holds them; load them with
-  `scripts/ci/set-env-secrets.sh <server> <env-file> [apk-url]`. Schedules (UTC): staging Tue and Thu 06:37, pre-production
-  Wed 09:52 and production Fri 00:22 (the last two off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
+  `scripts/ci/set-env-secrets.sh <server> <env-file> [apk-url]`. Schedules (UTC): staging Mon and Wed 21:02, pre-production
+  Fri 23:02 and production Fri 22:32 (the last two off until the repository variable `PREPROD_SCHEDULE_ENABLED` / `PROD_SCHEDULE_ENABLED` is
   `true`).
 - A test that fails because the emulator broke is run once more (not the trip tests) and marked as retried. CI uploads the
   relevant device log lines as `device-health.log`.
@@ -187,8 +187,8 @@ To run on a physical device with a release-style build:
 | Workflow | When | What |
 |---|---|---|
 | `.github/workflows/ci.yml` | pull request / push to `main` | `./gradlew test` (no device), then `smokeTest` on an emulator |
-| `.github/workflows/driver-staging.yml` | Tue/Thu 06:37 UTC regression; manual | `smoke`, `auth`, `trip`, `regression` (= smoke + auth + trip, no SMS) or `sms` (needs `confirm_sms`) |
-| `.github/workflows/driver-pickme-staging.yml` | Tue/Thu 10:07 UTC; manual | `pickMeTest` (Fixed Route Pick Me, driver 3656), its own concurrency group |
+| `.github/workflows/driver-staging.yml` | Mon/Wed 21:02 UTC regression (lands Tue/Thu, India daytime); manual | `smoke`, `auth`, `trip`, `regression` (= smoke + auth + trip, no SMS) or `sms` (needs `confirm_sms`) |
+| `.github/workflows/driver-pickme-staging.yml` | Mon/Wed 23:52 UTC (lands Tue/Thu, India daytime); manual | `pickMeTest` (Fixed Route Pick Me, driver 3656), its own concurrency group |
 | `.github/workflows/_e2e.yml` | called by the workflows above | queue job, then emulator + Appium + Gradle + dashboard + optional Pages and Slack |
 
 Runs share one staging backend and one QA driver account, so they are serialized (`concurrency: driver-e2e-staging`).
@@ -198,9 +198,13 @@ drivers 3656/3657, so since 2026-12-11 the three repos follow one timetable (UTC
 
 | Suite | Slots |
 |---|---|
-| Driver app | staging Tue/Thu 06:37 · Pick Me staging Tue/Thu 10:07 · pre-production Wed 09:52 · production Fri 00:22 |
-| Operator (`ai-tms-playwright-e2e-tests`) | production daily 00:07 · staging smoke Mon–Fri 06:07 · preprod Mon–Fri 07:52 · regression Tue/Thu 08:37 · QA agent Mon/Wed/Fri 10:37 · Pick Me Tue/Thu 11:37 · Pick Me expiry Mon–Fri 16:10 · full suite Sat 06:07 |
-| Rider (`ai-tms-riderapp-playwright-e2e-tests`) | staging Mon/Wed/Fri 06:37 · preprod Mon/Wed/Fri 08:37 · production Sun/Tue/Thu 22:37 · QA agent Mon/Wed/Fri 11:07 · Wed regression: staging 11:37, preprod 12:52 |
+| Driver app | staging Mon/Wed 21:02 · Pick Me staging Mon/Wed 23:52 · production Fri 22:32 · pre-production Fri 23:02 |
+| Operator (`ai-tms-playwright-e2e-tests`) | staging smoke Sun–Thu 21:32 · preprod Sun–Thu 21:42 · regression Mon/Wed 22:27 · Pick Me Mon/Wed 23:12 · QA agent Sun/Tue/Thu 23:42 · production daily 00:07 · full suite Fri 21:07 · Pick Me expiry Mon–Fri 16:10 |
+| Rider (`ai-tms-riderapp-playwright-e2e-tests`) | staging Sun/Tue/Thu 21:07 · preprod Sun/Tue/Thu 21:22 · production Sun/Tue/Thu 22:32 · QA agent Sun/Tue/Thu 22:52 · regression Sat: staging 21:07, preprod 23:22 |
+
+Since 2026-12-30 the slots are set for **India daytime** (US night): GitHub starts these crons about 6.5–11 h late, so a slot
+in the evening (UTC) lands the next day in India. `.github/scripts/india_day_window.sh` skips a scheduled staging or
+pre-production run that would start outside 09:00–16:59 IST. Manual runs are not limited.
 
 GitHub starts scheduled runs 5–17 h late on these repos, so the times alone don't prevent overlaps. The `queue` job in
 `_e2e.yml` (`.github/scripts/wait_for_env_turn.sh`, the same script in all three repos apart from each repo's own

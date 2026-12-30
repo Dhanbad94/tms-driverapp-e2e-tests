@@ -111,7 +111,7 @@ On-demand trip suites can be skipped unless wanted: no meaningful change found.
 
 **Order:** ridership off (T01-T04, T10-T21, off regression), then 1 (R), then 2 (T05-T07, C), then tablet. Total is roughly **7 to 9 h** of running plus 2 to 3 h to write and update tests. These are estimates; full-loop tests dominate.
 
-**Timing:** route 2499 takes no requests after about 22:00 IST. Rider CI uses driver 3656 and the same phone and route Mon/Wed/Fri about 08:00 IST; this repo's scheduled `pickMeTest` runs Tue/Thu 10:00 UTC (15:30 IST).
+**Timing:** route 2499 takes no requests after about 22:00 IST. Rider CI uses driver 3656 and the same phone and route (Mon/Wed/Fri smoke, Sun regression, India daytime); this repo's scheduled `pickMeTest` runs Tue/Thu in India daytime (README timetable).
 
 ## 3. Manual (user)
 

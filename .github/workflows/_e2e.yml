@@ -75,10 +75,18 @@ jobs:
           .github/scripts/wait_for_env_turn.sh "$env" 90
       # After the wait, which can take 90 min. Production only, manual runs included: GitHub starts scheduled runs hours
       # late, and daytime test load slowed production down on 2026-12-28 (operator suite).
-      - name: Check US night hours (production only)
+      # Staging and pre-production: scheduled runs only start in India daytime (09:00-16:59 IST), manual runs any time.
+      - name: Check the allowed hours
         id: night
         run: |
-          if [ "${{ inputs.env_name }}" != "production" ] || bash .github/scripts/us_night_window.sh; then
+          if [ "${{ inputs.env_name }}" == "production" ]; then
+            check=us_night_window.sh
+          elif [ "${{ github.event_name }}" == "schedule" ]; then
+            check=india_day_window.sh
+          else
+            check=""
+          fi
+          if [ -z "$check" ] || bash ".github/scripts/$check"; then
             echo "proceed=true" >> "$GITHUB_OUTPUT"
           else
             echo "proceed=false" >> "$GITHUB_OUTPUT"
@@ -312,7 +320,7 @@ jobs:
 
   notify:
     needs: [queue, e2e]
-    # No Slack message for a run skipped by the night check.
+    # No Slack message for a run skipped by the hours check.
     if: always() && inputs.notify && needs.queue.outputs.proceed != 'false'
     runs-on: ubuntu-latest
     steps:

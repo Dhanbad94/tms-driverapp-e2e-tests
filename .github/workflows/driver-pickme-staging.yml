@@ -1,5 +1,5 @@
 # Scheduled and manual Pick Me runs against staging (Fixed Route Pick Me, driver side: pickMeTest).
-#   Tue and Thu 10:07 UTC (15:37 IST), from the shared operator/rider/driver app timetable (operator repo PR #101), clear
+#   For Tue and Thu: Mon and Wed 23:52 UTC (lands in India daytime), from the shared operator/rider/driver app timetable (operator repo PR #101), clear
 #   of the other suites that use the shared Pick Me drivers (a driver login ends that driver's open trip). GitHub
 #   starts scheduled runs late, so the queue job in _e2e.yml is what keeps them apart.
 # Needs the repository secrets TMS_PICKME_DRIVER_PHONE / TMS_PICKME_DRIVER_PASSCODE, and a driver app v2.0.7+ build from
@@ -8,7 +8,7 @@ name: Driver App — Pick Me (Staging)
 
 on:
   schedule:
-    - cron: '7 10 * * 2,4'
+    - cron: '52 23 * * 1,3'
   workflow_dispatch:
     inputs:
       apk_url:

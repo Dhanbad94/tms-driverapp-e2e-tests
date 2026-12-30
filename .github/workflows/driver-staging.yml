@@ -1,12 +1,12 @@
 # Scheduled and manual runs against staging.
-#   Tue and Thu 06:37 UTC (12:07 IST)  regression (smoke + auth + trip, no SMS): two runs a week. Slot from the shared
+#   For Tue and Thu: Mon and Wed 21:02 UTC (GitHub starts it 6.5-11 h late: India daytime)  regression (smoke + auth + trip, no SMS): two runs a week. Slot from the shared
 #   operator/rider/driver app timetable (operator repo PR #101); the queue job in _e2e.yml keeps runs from overlapping.
 # smsTest sends REAL SMS messages to the QA phone, so it only runs from a manual dispatch that confirms it.
 name: Driver App — Staging
 
 on:
   schedule:
-    - cron: '37 6 * * 2,4'
+    - cron: '2 21 * * 1,3'
   workflow_dispatch:
     inputs:
       suite:
