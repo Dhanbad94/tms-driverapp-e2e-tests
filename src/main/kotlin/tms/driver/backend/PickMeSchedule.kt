@@ -53,7 +53,8 @@ data class RouteTrips(val serviceDate: String?, val trips: List<ScheduledTrip>)
 /**
  * What the app should show for a schedule, mirrored from its source (v2.0.7, 4 Dec build) so the tests can compute the
  * expected text from the API's times: TripStartsInChip.kt, BindingAdapters.formatEta, StartTripPopup.kt and
- * AppMapper.toTripListContent. Times are formatted in the device's zone ([zone]).
+ * AppMapper.toTripListContent. The start-trip popups format times in the device's zone;
+ * the trip list shows the server's text, which is in the organisation's zone.
  */
 object ScheduleText {
     /** The placeholder trip duration the start-trip popups use until the API sends one. */
