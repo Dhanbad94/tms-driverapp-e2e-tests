@@ -58,6 +58,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      proceed: ${{ steps.night.outputs.proceed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,9 +73,28 @@ jobs:
             *) env="${{ inputs.env_name }}" ;;
           esac
           .github/scripts/wait_for_env_turn.sh "$env" 90
+      # After the wait, which can take 90 min. Production only, manual runs included: GitHub starts scheduled runs hours
+      # late, and daytime test load slowed production down on 2026-12-28 (operator suite).
+      # Staging and pre-production: scheduled runs only start in India daytime (09:00-16:59 IST), manual runs any time.
+      - name: Check the allowed hours
+        id: night
+        run: |
+          if [ "${{ inputs.env_name }}" == "production" ]; then
+            check=us_night_window.sh
+          elif [ "${{ github.event_name }}" == "schedule" ]; then
+            check=india_day_window.sh
+          else
+            check=""
+          fi
+          if [ -z "$check" ] || bash ".github/scripts/$check"; then
+            echo "proceed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+          fi
 
   e2e:
     needs: queue
+    if: needs.queue.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
     environment: ${{ inputs.env_name }}
@@ -168,6 +189,11 @@ jobs:
 
       - name: Download and verify the APK
         run: bash scripts/ci/fetch-apk.sh
+
+      # Again, because a reviewer's approval of the environment can come hours after the queue job's check. Fails the job.
+      - name: Check US night hours again (production only)
+        if: inputs.env_name == 'production'
+        run: bash .github/scripts/us_night_window.sh
 
       # The tests were written against a 320x640 @160dpi AVD (see README, "Verification status"), so the
       # CI emulator is configured the same way. pre-emulator-launch-script runs after the AVD is created.
@@ -293,8 +319,9 @@ jobs:
           fi
 
   notify:
-    needs: e2e
-    if: always() && inputs.notify
+    needs: [queue, e2e]
+    # No Slack message for a run skipped by the hours check.
+    if: always() && inputs.notify && needs.queue.outputs.proceed != 'false'
     runs-on: ubuntu-latest
     steps:
       - name: Send Slack summary
